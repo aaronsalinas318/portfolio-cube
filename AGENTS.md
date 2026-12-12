@@ -1,0 +1,118 @@
+# AGENTS.md
+
+Instructions for AI agents working in this repository. Read this file first, then the documents it
+points to. Everything written here is in English and that is a project rule, not a preference.
+
+## 1. What this project is
+
+An interactive single-page portfolio built around a **3D Rubik's cube**. Each of the 54 stickers is a
+slot that may represent a portfolio project. Visitors can orbit the cube, hover a sticker, filter
+projects, and click a sticker (or a list entry) to open that project's detail panel. The same content
+always exists as a server-rendered, accessible, indexable list, which is also the fallback on small
+screens and devices without WebGL.
+
+Source of truth for design and sequencing:
+
+| File                           | Use it for                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `docs/architecture.md`         | Folder layout, rendering/island strategy, state ownership, performance and a11y budgets                                     |
+| `docs/design-decisions.md`     | ADRs: why R3F+drei, why TanStack Query is deferred, why the camera orbits instead of turning layers, why 54 half-open slots |
+| `docs/data-model.md`           | `Project` / `StickerSlot` types, sticker id scheme, dataset conventions, validation rules                                   |
+| `docs/rubik-interaction.md`    | Camera constants, pointer pipeline, drag-vs-click thresholds, visual-state table, mobile/keyboard behaviour                 |
+| `docs/implementation-guide.md` | The atomic step list. **This is the work queue.**                                                                           |
+
+Do not invent an alternative architecture. If a documented decision is wrong, change the document and
+the code in the same commit, and say so in the commit body.
+
+## 2. Stack (versions are deliberate)
+
+- Astro `7.5.1` (`output: "static"`) + `@astrojs/react` `7.1.10`
+- React / React DOM **pinned `19.3.1`** — `@react-three/fiber@9` requires `react >=19 <19.4`.
+  Do not widen this range or run a bulk upgrade.
+- three `0.187.0`, `@react-three/fiber` `9.8.2`, `@react-three/drei` `10.7.9` (import narrowly;
+  no postprocessing in v1)
+- TypeScript strict (+ `noUncheckedIndexedAccess`), ESLint flat config, Prettier, Vitest
+- `@tanstack/react-query` `5.108.7`: **installed but deliberately unused until Step 10**, which is
+  optional and gated on approval. Do not wrap static data in `useQuery` "for consistency".
+
+## 3. Hard rules
+
+1. **Everything in English**: UI copy, code identifiers, comments, tests, docs, commit messages.
+2. **One feature per local commit.** Commit only after verification passes. Keep each commit
+   independently buildable and revertable.
+3. **NEVER run `git push`**, `git push --force`, or any remote-mutating command. All work stays local
+   so the owner can inspect `git log` and check out any earlier commit. Do not amend or rebase
+   existing commits either.
+4. **Do not skip steps in `docs/implementation-guide.md`**, and do not merge steps without approval.
+5. **No new dependencies** without a documented reason (ADR or a note in the commit body).
+6. Do not commit unrelated working-tree changes.
+
+## 4. Development commands
+
+```bash
+npm run dev       # astro dev, http://localhost:4321
+npm run check     # astro check
+npm run lint      # eslint . --max-warnings=0
+npm run test      # vitest run (pure lib logic only)
+npm run build     # astro build
+npm run preview   # serve dist/
+```
+
+A step is not done until `check`, `lint`, `test` and `build` all pass (test may be empty before
+Step 1), plus the manual verification criteria written for that step.
+
+## 5. Code layout intentions
+
+- `src/lib/**` is framework-free, pure, unit-tested logic: `projects/slots.ts` (slot mapping,
+  validation), `cube/geometry.ts` (face/row/col → position/quaternion), `cube/pointer.ts`
+  (drag vs click classifier), `filters.ts`, `url-state.ts`, `webgl.ts`. No React, no DOM globals at
+  module scope (accept injected `{x, y, time, pointerId, button}` instead of events).
+- `src/components/**` renders and wires events only. No business rules in components.
+- Components never import `projects.data.ts` directly; they go through `src/lib/projects/index.ts`.
+- Server-rendered content lives in `.astro` / non-island React; the 3D layer is the only
+  `client:only="react"` island.
+
+## 6. Non-negotiable implementation constraints
+
+- **SSR safety:** three.js/R3F must never be evaluated during build. Mount the canvas with
+  `client:only="react"`; never reference `window` / `document` / `WebGLRenderingContext` at module
+  scope. Probe WebGL through `src/lib/webgl.ts` before mounting.
+- **Drag must not select.** `OrbitControls` handles the drag; selection is decided by the pure
+  classifier in `src/lib/cube/pointer.ts` with **8 px cumulative movement** and **500 ms** limits.
+  Drag over a sticker still orbits (no `stopPropagation`). Do not rely on R3F `onClick` for this.
+- **URL is state:** `?project=<slug>` and `?filter=<kind>:<value>` via `history.replaceState`, with
+  `popstate` handling. No router. Invalid project slugs are normalised away, not 404'd.
+- **54 stickers always render.** Unbound slots are intentional "reserved" tiles: neutral, subtly
+  marked, never hoverable or clickable. Slot ids are `face + row + col` (`F00`…`L22`), typed as a
+  template literal so typos fail typecheck. Duplicate or invalid slot assignments must fail the build.
+- **Visual states** follow `docs/rubik-interaction.md` §5, precedence
+  selected > hovered > filtered-out > featured/reserved > default. Per-frame animation values
+  (emissive, scale) are lerped in `useFrame`/refs; they must not be React state.
+- **Accessibility:** the canvas is `aria-hidden`; the list is the keyboard and screen-reader path with
+  real `<a href>`. Detail panel is a labelled dialog, `Esc` closes, focus is moved in and restored.
+  Filter chips are buttons with `aria-pressed`; counts announce via `aria-live="polite"`.
+- **Mobile:** below 768 px the experience is list-first; the cube is mounted only after the user
+  presses "View as 3D cube", inside a fixed-height viewport. No horizontal scroll at 360 px.
+- **Reduced motion:** no intro spin, no idle motion, no lerped transitions.
+
+## 7. Commit conventions
+
+Conventional Commits, imperative, scoped where useful, e.g.:
+
+```
+feat(cube): map project stickers with atlas textures and reserved slots
+feat(portfolio): open project detail panel from cube selection with url state
+perf(cube): render on demand and tune 3d scene budget
+```
+
+One logical feature per commit, no unrelated formatting. Never squash the step history; the commit
+sequence is the review artefact.
+
+## 8. Current status
+
+Step 0 complete: Astro + React + TypeScript scaffold, pinned dependencies, ESLint/Prettier/Vitest,
+and an empty shell that builds. No portfolio features yet. The next action is Step 1 in
+`docs/implementation-guide.md`.
+
+Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
+commit as the code.

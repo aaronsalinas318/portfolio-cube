@@ -1,0 +1,194 @@
+# Rubik Interaction Specification
+
+This document is the contract between the 3D layer and the rest of the app. Implementations must
+match it; if a decision changes, this file is updated in the same commit.
+
+## 1. Camera model
+
+- Perspective camera, `fov: 38`, positioned at roughly `(3.4, 2.9, 4.6)` looking at the cube centre
+  `(0, 0, 0)`. Cube fills ~62% of the viewport height at desktop widths, never cropped.
+- Cube is static at the origin. **The camera orbits, the cube does not move** (ADR-003), so world
+  positions used for raycasting are constant.
+- Controls (`OrbitControls`):
+  - `enablePan = false`
+  - `enableZoom = true`, `minDistance = 5.2`, `maxDistance = 9.5`
+  - `minPolarAngle = 0.55 rad`, `maxPolarAngle = 2.25 rad` — prevents flipping under the cube and
+    looking straight down the Y axis (a degenerate top view where stickers overlap)
+  - `rotateSpeed = 0.55`, `enableDamping = true`, `dampingFactor = 0.07`
+  - `touch.ONE = TOUCH.ROTATE`, `touch.TWO = TOUCH.DOLLY_ROTATE`
+- Default framing shows three faces (`F`, `U`, `R` by convention), so the visitor immediately sees the
+  cube is 3D without rotating anything.
+- Reset: a "Reset view" control (also the `R` key when the canvas is focused) lerps back to default
+  framing over 500 ms, then stops.
+- Idle motion: none by default. The intro is a single 900 ms ease-out settle from
+  `defaultAngleZ + 0.35 rad` and `distance 8.2 → 7.0`. Disabled under `prefers-reduced-motion`.
+
+## 2. Scene composition
+
+- Background transparent; page background shows through. A soft key light, a fill light and a low
+  ambient light, plus a subtle contact shadow plane far below the cube (or `ContactShadows` if it
+  stays under ~8 KB of code and is stable on mobile — decided in Step 3).
+- 27 cubie bodies: rounded boxes, size `0.94`, corner radius `0.06`, gap `0.06` between cubies
+  (so `1 - 0.94` visually separates them), graphite plastic (`#14161a`, roughness `0.55`,
+  metalness `0.15`).
+- 54 stickers: planes `0.84 × 0.84` with rounded-corner alpha mask, offset `+0.012` along the face
+  normal from the cubie surface to avoid z-fighting. Rounded corners are part of the texture, not
+  geometry, so all stickers share one geometry.
+- Sticker material: `MeshStandardMaterial` with `map` (atlas cell), `emissive` (state-driven),
+  `emissiveIntensity` (state-driven), `roughness 0.42`. One material instance per sticker (needed for
+  independent emissive), disposed on unmount.
+- Draw order is stable; no transparency sorting issues because stickers are opaque with alpha-tested
+  texture, not blended. Transparent sticker overlays are avoided.
+
+## 3. Sticker texture atlas
+
+- Built once at island mount into a single `<canvas>` of 7 columns × 8 rows × 128 px = `896 × 1024`.
+- Cell content: category accent as fill, a two-digit index glyph in near-white with a 2 px dark
+  outline, and a small corner notch on corners/edges for the "featured" cue.
+- Reserved cells: slate fill `#2a2d34`, single muted dot, no glyph.
+- Cached by `category|glyph|edgeType`; at most 54 cells written, one texture upload
+  (`texture.needsUpdate = true` once). Never one `CanvasTexture` per sticker.
+- Implementation notes: `CanvasTexture` with `colorSpace = SRGBColorSpace`, `anisotropy` set from
+  `gl.capabilities.getMaxAnisotropy()` capped at 4, `generateMipmaps = true`.
+
+## 4. Pointer pipeline (drag vs click)
+
+The hard requirement: dragging to orbit must never open a project. R3F's `onClick` fires on pointer-up
+over the same object and does not reliably encode a movement threshold across browsers, and
+`OrbitControls` consumes pointer events on its own canvas listener. Therefore we implement the
+classification explicitly and treat R3F events as *hit-testing* only.
+
+**Per pointer, captured in a `useRef` (mutable, no re-render):**
+
+```
+{ pointerId, x0, y0, lastX, lastY, t0, moved, targetStickerId }
+```
+
+**Algorithm (`lib/cube/pointer.ts`, pure and unit-tested):**
+
+```
+onPointerDown(stickerId, e):
+    gesture = { pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
+                lastX: x0, lastY: y0, t0: now(), moved: false,
+                targetStickerId: stickerId }
+    # do NOT capture the pointer / do NOT stopPropagation:
+    # OrbitControls must still receive the drag.
+
+onPointerMove(e)  [on the canvas, not per sticker]:
+    if gesture && e.pointerId === gesture.pointerId:
+        dx = e.clientX - gesture.lastX;  dy = e.clientY - gesture.lastY
+        gesture.accumulated += hypot(dx, dy)
+        gesture.lastX = e.clientX;       gesture.lastY = e.clientY
+        if gesture.accumulated > DRAG_THRESHOLD_PX (8):
+            gesture.moved = true
+
+onPointerUp(e):
+    g = gesture; gesture = null
+    if !g || e.pointerId !== g.pointerId: return
+    isTap = !g.moved
+            && distance(x0,y0 → e.clientX,e.clientY) <= 8
+            && (now() - g.t0) <= 500ms
+            && e.button === 0            # primary only; ignore right/middle
+    if isTap: selectProject(g.targetStickerId)
+```
+
+Rules and edge cases:
+
+- **Threshold 8 CSS px**, cumulative, not just start-to-end — slow dragging that returns near the
+  origin is still a drag. Verified by a unit test with a synthetic path.
+- **Time cap 500 ms** prevents "press, think, release" from selecting a sticker that the visitor was
+  only inspecting (and gives OrbitControls time to claim the gesture).
+- **`touch-action: none`** on the canvas wrapper so the browser does not steal horizontal drags for
+  back-navigation on mobile. Pinch-zoom remains available on the page outside the canvas.
+- **Pointer capture is not taken** on stickers, so OrbitControls keeps receiving `pointermove`.
+- Multi-touch: only the first pointer participates in selection; a second pointer cancels any pending
+  gesture (`pointerdown` with a different id while a gesture exists → clear gesture).
+- `pointercancel` and `blur` clear the gesture.
+- Right-click / middle-click never select; context menu is left to the browser.
+- Hover (`onPointerOver` / `onPointerOut`) only runs for fine pointers
+  (`matchMedia("(pointer: fine)")`), so touch devices do not get sticky hover states.
+- Cursor becomes `pointer` over a bound sticker, `grabbing` while orbiting, `default` elsewhere.
+
+## 5. Visual states
+
+State precedence for a sticker: **selected > hovered > filtered-out > featured/reserved > default.**
+
+| State | Emissive intensity | Other |
+| --- | --- | --- |
+| Default (bound) | `0.12` | accent map texture, rounded corners |
+| Featured (corner/edge) | `0.18` | thin accent ring in the atlas cell |
+| Hovered | `0.55`, lerp over 120 ms | scale `1.035`, cursor `pointer`, tooltip with title + index |
+| Selected | `0.85`, lerp over 160 ms, slight `+0.03` push-out along normal | accent outline in panel colour; list row `aria-current="true"` |
+| Filtered out | `0.02`, desaturated (texture swapped to a grey variant at atlas build) | non-interactive (no hover, no click), pointer cursor stays `grabbing`/`default` |
+| Reserved | `0.04` | neutral slate, muted dot, never interactive |
+
+- Transitions use per-frame lerp in `useFrame` for emissive/scale (cheap, no re-render), **not** React
+  state changes per frame. React state only changes on discrete events (hover in/out, selection).
+- Hover tooltip is HTML (absolutely positioned over the canvas) fed by the hovered sticker's data, not
+  a three.js text object — sharper text, localised copy, free accessibility.
+- Reduced motion: emissive changes snap (no lerp), no scale, no push-out, no camera idle.
+
+## 6. Selection and detail panel
+
+- Clicking a bound sticker (or a list row) sets `?project=<slug>` via `history.replaceState` and opens
+  the panel.
+- Panel is a right-side `aside` on ≥ 1024 px (max width 420 px, cube re-frames slightly left via camera
+  offset lerp) and a bottom sheet on smaller screens (max-height 55dvh, drag-handle affordance, body
+  scroll locked only while the sheet is open).
+- Contents: index + title, summary, year, category chip, tech chips, description paragraphs, primary
+  link, repo link, "Next / Previous project" navigation across the dataset, close button.
+- `Esc` closes; clicking empty space in the scene closes; selecting another sticker swaps content in
+  place (no close/reopen flicker). Focus moves into the panel on open and returns to the trigger on
+  close (list link or previously focused element).
+- Deep link: loading `/?project=slug` mounts the cube with that sticker already selected and the panel
+  open; if the slug is unknown, the panel does not open and the URL is normalised (no 404 — it is a
+  filter, not a route).
+- Previous/Next follow dataset order (`U→D→F→B→R→L`, row-major), skipping reserved slots.
+
+## 7. Filtering
+
+- Filter dimensions: **category** (single select) and **tech** (single select) in v1, mutually
+  exclusive to keep the mental model simple; both are encoded as `?filter=category:web` /
+  `?filter=tech:three-js`.
+- Chips live above the cube (below the heading) and also above the list on mobile.
+- Applying a filter: non-matching stickers get the "filtered out" state (still rendered, so the cube
+  keeps its silhouette), matching stickers keep full accent; reserved stickers stay reserved.
+- Filtering while a project is selected: if the selected project stops matching, the selection remains
+  open but the panel shows a "does not match the active filter" hint with a "Clear filter" action.
+  (Alternative — auto-closing — was rejected as jarring and it would silently discard a shareable URL.)
+- The list filters with the same predicate (`lib/filters.ts`) so the two views never disagree; a
+  count announcement goes through `aria-live="polite"`.
+- "All" chip clears the filter and the query parameter.
+
+## 8. Mobile, keyboard, fallback
+
+- **< 768 px:** list-first. A button "View as 3D cube" mounts the island (lazy import) inside a
+  fixed-height 60dvh viewport. One-finger drag orbits, tap selects; the detail panel is the bottom
+  sheet. Filters are sticky above the list. A "Back to list" button restores list focus.
+- **No hover-capable pointer:** hover states are disabled; selected state and tap feedback carry the
+  interaction.
+- **Keyboard:** stickers are intentionally not 54 tab stops (ADR/architecture §7). The list is the
+  keyboard path; focusing a list item scrolls/rings the matching sticker if the cube is mounted.
+  Panel is a labelled `dialog` with `Esc`; chips are real buttons in a `role="group"` with
+  `aria-pressed`.
+- **No WebGL:** `CubeFallback` renders an inline explanation plus the list. No retry loop.
+- **Context loss:** listen for `webglcontextlost`, pause rendering, show a "Reload 3D view" button;
+  the list stays usable. A restoration attempt is made once automatically.
+- **Reduced motion:** intro and idle animations off, lerp durations set to 0, panel transitions
+  replaced by instant show/hide.
+
+## 9. Explicit non-goals / extension path for layer turns
+
+Not built in v1. If we later add real turns:
+
+1. Model 26 cubies with `{ position: [x,y,z], stickers: Record<face, StickerId> }`; slot ids travel
+   with cubies, so project mapping survives any scramble.
+2. Drag detection needs a second mode: a drag starting on a sticker with `Shift`/right-drag turns the
+   layer under it instead of orbiting; plain drag still orbits.
+3. Quarter-turn animator: 240 ms eased rotation of a 9-cubie group around an axis, then snap and
+   re-index positions.
+4. Solved-state detection and a "scramble/solve" control; the intro flourish can then be a real solve.
+5. Budget impact: roughly +200–300 lines of state math and a new set of tests; the interaction doc,
+   pointer classifier and camera constraints all need revision.
+
+This is why it is a separate, later decision rather than a hidden part of Step 6.
