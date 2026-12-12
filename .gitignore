@@ -1,0 +1,31 @@
+# build output
+dist/
+
+# generated types and caches
+.astro/
+.vite/
+coverage/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# OS / editor noise
+.DS_Store
+.idea/
+
+# agent tooling state
+/.freebuff
+
+# build app
+/dist
