@@ -31,7 +31,16 @@ Non-goals for v1 (kept out on purpose, each is an explicitly listed extension):
     ├── layouts/
     │   └── BaseLayout.astro          # <head>, fonts, global CSS, skip link
     ├── styles/
-    │   └── global.css                # design tokens (CSS custom properties)
+    │   └── global.css                # non-colour foundations; consumes theme CSS variables
+    ├── theme/                        # typed, pluggable colour contract (see theming doc)
+    │   ├── types.ts                  # Theme, ThemeTokens, palette + lighting types
+    │   ├── themes/
+    │   │   └── editorial-obsidian-gold.ts  # default palette; the only place with hex values
+    │   ├── registry.ts               # themes map, DEFAULT_THEME_ID, ACTIVE_THEME
+    │   ├── css.ts                    # theme -> CSS custom properties / SSR style text
+    │   ├── store.ts                  # active theme id + subscriptions (runtime switching)
+    │   ├── ThemeProvider.tsx         # useSyncExternalStore bridge + useTheme()
+    │   └── index.ts                  # React-facing barrel
     ├── components/
     │   ├── PortfolioCube.tsx         # island root: WebGL guard, state, composition
     │   ├── cube/
@@ -63,6 +72,12 @@ Rationale for the split: `lib/` holds all pure, framework-free logic (geometry, 
 classification, filtering). React components only render and wire events. This is what makes the
 project testable without a browser or a WebGL context.
 
+`theme/` is foundational data, not UI: it has no React imports except the opt-in provider, its tokens are
+plain objects, and the SSR layout serialises them into CSS variables with `themeToCssText()`. Pure
+`lib/` modules receive a `ThemeTokens` argument (`buildSlots`, `textures`) instead of importing the
+active theme, so they stay deterministic and Node-testable. The full contract and the "add a palette"
+recipe live in [theming-and-design-system.md](./theming-and-design-system.md).
+
 ## 3. Rendering strategy (Astro)
 
 ```
@@ -75,6 +90,9 @@ GET /  ──►  Astro (static build)
 ```
 
 - **The page is statically generated.** No SSR adapter is needed.
+- **The theme is SSR-serialised.** `BaseLayout` injects `themeToCssText(ACTIVE_THEME)` into `<head>`, so
+  the DOM is fully coloured before hydration and without JavaScript. Runtime theme changes only rewrite
+  `:root` variables; the static HTML remains the no-JS baseline.
 - **`client:only="react"` for the cube island.** Three.js and R3F touch `window`, `document` and
   `WebGLRenderingContext` at import/evaluation time; `client:only` guarantees the module graph never
   executes during the build. It also produces a separate client chunk, so the three.js payload is
@@ -94,15 +112,16 @@ GET /  ──►  Astro (static build)
 
 Deliberately one small store, not a state library.
 
-| State | Owner | Shape | Notes |
-| --- | --- | --- | --- |
-| Dataset | Build time | `Project[]` imported from `projects.data.ts` | Read-only, typed, no fetching in v1. |
-| Slot mapping | Build time | `StickerSlot[]` (54 entries, `projectId \| null`) | Derived + validated once; memoised. |
-| `hoveredStickerId` | `PortfolioCube` (React state) | `string \| null` | Drives emissive highlight + cursor + tooltip. Never persisted. |
-| `selectedProjectId` | `PortfolioCube` + URL `?project=` | `string \| null` | Source of truth after mount is the URL, read on mount. Opens the detail panel. |
-| `activeFilter` | URL `?filter=` | `{ kind: "tech" \| "category", value: string } \| null` | Shareable/deep-linkable. Drives sticker dimming and list filtering. |
-| Drag gesture | `useRef` inside the pointer handler | `{x, y, t, pointerId} \| null` | Never React state — mutating it must not re-render the scene. |
-| Camera orbit | drei `OrbitControls` / R3F state | — | Not lifted into React state; read only when animating to a face. |
+| State               | Owner                               | Shape                                                   | Notes                                                                          |
+| ------------------- | ----------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Dataset             | Build time                          | `Project[]` imported from `projects.data.ts`            | Read-only, typed, no fetching in v1.                                           |
+| Slot mapping        | Build time                          | `StickerSlot[]` (54 entries, `projectId \| null`)       | Derived + validated once; memoised.                                            |
+| Active theme        | `src/theme/store.ts` + SSR constant | `ThemeId` (default `editorialObsidianGold`)             | Drives CSS variables and 3D materials/lights; no per-component colour state.    |
+| `hoveredStickerId`  | `PortfolioCube` (React state)       | `string \| null`                                        | Drives emissive highlight + cursor + tooltip. Never persisted.                 |
+| `selectedProjectId` | `PortfolioCube` + URL `?project=`   | `string \| null`                                        | Source of truth after mount is the URL, read on mount. Opens the detail panel. |
+| `activeFilter`      | URL `?filter=`                      | `{ kind: "tech" \| "category", value: string } \| null` | Shareable/deep-linkable. Drives sticker dimming and list filtering.            |
+| Drag gesture        | `useRef` inside the pointer handler | `{x, y, t, pointerId} \| null`                          | Never React state — mutating it must not re-render the scene.                  |
+| Camera orbit        | drei `OrbitControls` / R3F state    | —                                                       | Not lifted into React state; read only when animating to a face.               |
 
 URL state is written with `history.replaceState` (no scroll jump, no router). `popstate` is handled so
 back/forward restore selection and filtering. Astro reads the URL only **after hydration**, so the
@@ -114,13 +133,16 @@ filter chips and cube highlights derived from one source instead of three parall
 ## 5. Data flow
 
 ```
-projects.data.ts ──validate──► buildSlots() ──► StickerSlot[54]
-      │                                            │
-      │                                            ├──► CubieGrid (position, color, glyph)
-      │                                            ├──► ProjectList (server, grouped by category)
-      │                                            └──► FilterBar (derived tag set)
+ACTIVE_THEME ──► themeToCssText() ──► <style> in <head> ──► CSS variables (DOM)
       │
-      └──(Step 10, optional)──► /api/projects.json ──► TanStack Query ──► initialData seeded from static import
+      └── tokens ──► buildSlots(projects, tokens) ──► StickerSlot[54]
+                          ▲                          │
+                          │                          ├──► CubieGrid (position, face fill, glyph)
+projects.data.ts ──validate──┘                       ├──► ProjectList (server, grouped by category)
+                                                     └──► FilterBar (derived tag set)
+
+projects.data.ts ──(Step 10, optional)──► /api/projects.json ──► TanStack Query
+                                                     └── initialData seeded from static import
 ```
 
 Selection flow:
@@ -161,20 +183,21 @@ pointerup on sticker
 - Filter state changes announce a count via `aria-live="polite"` ("6 projects match React").
 - Colour is never the only signal: filtered-out stickers drop to low emissive **and** the list hides
   non-matching rows; the active filter is stated in text.
-- Contrast: sticker glyphs use near-white on saturated tiles with a dark outline; list text meets
-  WCAG AA on both themes.
+- Contrast: sticker ink is the theme's `stickerInk` for its face fill (≥ 4.5:1); list text meets WCAG AA
+  under the active theme. Values and checks: [theming-and-design-system.md](./theming-and-design-system.md)
+  §4 and §7.
 
 ## 8. Mobile and no-WebGL strategy
 
 Breakpoint `768px` and pointer capability decide the default mode:
 
-| Condition | Default experience |
-| --- | --- |
-| ≥ 768px, fine pointer, WebGL OK | Cube first, list below ("All projects"). |
-| < 768px (any pointer) | **List first**; cube is behind an explicit "View as 3D cube" button (user opt-in, larger tap targets, orbit disabled in favour of one-finger rotate with tap-to-select). |
-| WebGL unavailable / context lost | List only, plus an inline notice explaining why. |
-| `prefers-reduced-motion` | Cube renders statically, no intro spin, no idle motion; interactions remain. |
-| Slow connection / large screen | `client:idle` is not used for the hero; if Lighthouse shows TBT problems, downgrade to `client:visible` with a lightweight static cube illustration as the placeholder. |
+| Condition                        | Default experience                                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ≥ 768px, fine pointer, WebGL OK  | Cube first, list below ("All projects").                                                                                                                                 |
+| < 768px (any pointer)            | **List first**; cube is behind an explicit "View as 3D cube" button (user opt-in, larger tap targets, orbit disabled in favour of one-finger rotate with tap-to-select). |
+| WebGL unavailable / context lost | List only, plus an inline notice explaining why.                                                                                                                         |
+| `prefers-reduced-motion`         | Cube renders statically, no intro spin, no idle motion; interactions remain.                                                                                             |
+| Slow connection / large screen   | `client:idle` is not used for the hero; if Lighthouse shows TBT problems, downgrade to `client:visible` with a lightweight static cube illustration as the placeholder.  |
 
 ## 9. Security and robustness
 

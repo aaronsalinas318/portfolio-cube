@@ -13,13 +13,14 @@ screens and devices without WebGL.
 
 Source of truth for design and sequencing:
 
-| File                           | Use it for                                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `docs/architecture.md`         | Folder layout, rendering/island strategy, state ownership, performance and a11y budgets                                     |
-| `docs/design-decisions.md`     | ADRs: why R3F+drei, why TanStack Query is deferred, why the camera orbits instead of turning layers, why 54 half-open slots |
-| `docs/data-model.md`           | `Project` / `StickerSlot` types, sticker id scheme, dataset conventions, validation rules                                   |
-| `docs/rubik-interaction.md`    | Camera constants, pointer pipeline, drag-vs-click thresholds, visual-state table, mobile/keyboard behaviour                 |
-| `docs/implementation-guide.md` | The atomic step list. **This is the work queue.**                                                                           |
+| File                                        | Use it for                                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `docs/theming-and-design-system.md`         | Typed theme contract, **Editorial Obsidian & Gold** tokens, CSS/3D bridge, contrast rules, sticker states, typography       |
+| `docs/architecture.md`                      | Folder layout, rendering/island strategy, state ownership, performance and a11y budgets                                    |
+| `docs/design-decisions.md`                  | ADRs: why R3F+drei, why TanStack Query is deferred, why the camera orbits instead of turning layers, why 54 half-open slots |
+| `docs/data-model.md`                        | `Project` / `StickerSlot` types, sticker id scheme, dataset conventions, validation rules                                   |
+| `docs/rubik-interaction.md`                 | Camera constants, pointer pipeline, drag-vs-click thresholds, visual-state table, mobile/keyboard behaviour                 |
+| `docs/implementation-guide.md`              | The atomic step list. **This is the work queue.**                                                                           |
 
 Do not invent an alternative architecture. If a documented decision is wrong, change the document and
 the code in the same commit, and say so in the commit body.
@@ -35,7 +36,35 @@ the code in the same commit, and say so in the commit body.
 - `@tanstack/react-query` `5.108.7`: **installed but deliberately unused until Step 10**, which is
   optional and gated on approval. Do not wrap static data in `useQuery` "for consistency".
 
-## 3. Hard rules
+## 3. Visual identity (non-negotiable)
+
+The product ships dark-only in v1, **Editorial Obsidian & Gold**. `docs/theming-and-design-system.md`
+owns the detail; these are the core semantic tokens (TS → CSS variable):
+
+| Token (TS)        | CSS variable               | Hex       | Use                                                         |
+| ----------------- | -------------------------- | --------- | ----------------------------------------------------------- |
+| `bgPrimary`       | `--color-bg-primary`       | `#0B0C0E` | Page and canvas background                                  |
+| `bgSurface`       | `--color-bg-surface`       | `#14161A` | Panels, cards, cubie plastic                                |
+| `borderSubtle`    | `--color-border-subtle`    | `#252932` | Hairlines and dividers                                      |
+| `textPrimary`     | `--color-text-primary`     | `#FBF3DA` | Primary text                                                |
+| `textSecondary`   | `--color-text-secondary`   | `#A3A8B4` | Metadata and helper copy                                    |
+| `accentPrimary`   | `--color-accent-primary`   | `#D7B25E` | Focus, hover, selection — the only “active” signal          |
+| `accentSecondary` | `--color-accent-secondary` | `#A83241` | Filter state, secondary tags, error rules — never body text |
+
+- Hex values exist **only** in `src/theme/themes/*.ts`. Components and CSS read
+  `var(--color-*)` / `var(--cat-*)`; 3D code reads `useTheme()`. Never a colour literal elsewhere.
+- Theme is data: `src/theme/types.ts` is the contract, `registry.ts` the switchboard, `css.ts` the
+  DOM bridge. Adding a palette is one theme file plus one registry line, never a component edit.
+- The SSR layout injects `themeToCssText(ACTIVE_THEME)` into `<head>`; do not duplicate the palette in
+  `global.css`.
+- Crimson (`#A83241`) fails text contrast on obsidian (2.98:1). Use it as a fill with cream text, a
+  border, or a large mark only.
+- Gold on a fill needs dark ink (`--color-on-accent` `#0B0C0E`), not cream.
+- Never signal a state with colour alone: pair it with a ring, opacity, label or `aria-*` attribute.
+- No pure black or pure white, no rainbow category colours, no glow/bloom in v1. A light theme is an
+  extension the contract allows, not a v1 deliverable.
+
+## 4. Hard rules
 
 1. **Everything in English**: UI copy, code identifiers, comments, tests, docs, commit messages.
 2. **One feature per local commit.** Commit only after verification passes. Keep each commit
@@ -47,7 +76,7 @@ the code in the same commit, and say so in the commit body.
 5. **No new dependencies** without a documented reason (ADR or a note in the commit body).
 6. Do not commit unrelated working-tree changes.
 
-## 4. Development commands
+## 5. Development commands
 
 ```bash
 npm run dev       # astro dev, http://localhost:4321
@@ -61,22 +90,29 @@ npm run preview   # serve dist/
 A step is not done until `check`, `lint`, `test` and `build` all pass (test may be empty before
 Step 1), plus the manual verification criteria written for that step.
 
-## 5. Code layout intentions
+## 6. Code layout intentions
 
+- `src/theme/**` is the colour single source of truth: typed tokens, theme presets, registry, CSS bridge
+  and the runtime store/provider. `src/theme/themes/*.ts` is the only place a hex may appear.
 - `src/lib/**` is framework-free, pure, unit-tested logic: `projects/slots.ts` (slot mapping,
   validation), `cube/geometry.ts` (face/row/col → position/quaternion), `cube/pointer.ts`
   (drag vs click classifier), `filters.ts`, `url-state.ts`, `webgl.ts`. No React, no DOM globals at
-  module scope (accept injected `{x, y, time, pointerId, button}` instead of events).
+  module scope (accept injected `{x, y, time, pointerId, button}` instead of events). Pure colour
+  consumers take `ThemeTokens` as an argument instead of importing the active theme.
 - `src/components/**` renders and wires events only. No business rules in components.
 - Components never import `projects.data.ts` directly; they go through `src/lib/projects/index.ts`.
 - Server-rendered content lives in `.astro` / non-island React; the 3D layer is the only
   `client:only="react"` island.
 
-## 6. Non-negotiable implementation constraints
+## 7. Non-negotiable implementation constraints
 
 - **SSR safety:** three.js/R3F must never be evaluated during build. Mount the canvas with
   `client:only="react"`; never reference `window` / `document` / `WebGLRenderingContext` at module
   scope. Probe WebGL through `src/lib/webgl.ts` before mounting.
+- **Theme bridge:** colours are resolved once from `ACTIVE_THEME`. The static build injects CSS
+  custom properties; runtime switching rewrites them and notifies `useTheme()`. Never add a colour
+  literal to a component, CSS rule, SVG fill or three.js prop. Pure modules receive tokens, they do not
+  read the active theme.
 - **Drag must not select.** `OrbitControls` handles the drag; selection is decided by the pure
   classifier in `src/lib/cube/pointer.ts` with **8 px cumulative movement** and **500 ms** limits.
   Drag over a sticker still orbits (no `stopPropagation`). Do not rely on R3F `onClick` for this.
@@ -95,7 +131,7 @@ Step 1), plus the manual verification criteria written for that step.
   presses "View as 3D cube", inside a fixed-height viewport. No horizontal scroll at 360 px.
 - **Reduced motion:** no intro spin, no idle motion, no lerped transitions.
 
-## 7. Commit conventions
+## 8. Commit conventions
 
 Conventional Commits, imperative, scoped where useful, e.g.:
 
@@ -108,11 +144,14 @@ perf(cube): render on demand and tune 3d scene budget
 One logical feature per commit, no unrelated formatting. Never squash the step history; the commit
 sequence is the review artefact.
 
-## 8. Current status
+## 9. Current status
 
 Step 0 complete: Astro + React + TypeScript scaffold, pinned dependencies, ESLint/Prettier/Vitest,
-and an empty shell that builds. No portfolio features yet. The next action is Step 1 in
-`docs/implementation-guide.md`.
+and an empty shell that builds. The theme is documented in
+`docs/theming-and-design-system.md` but **not implemented yet**: `src/theme/**` does not exist and
+`global.css` still holds placeholder colours. Step 0b
+(`feat(theme): add typed theme system with editorial obsidian and gold palette`) builds the typed theme
+system and CSS bridge, then Step 1 follows. No portfolio features yet.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.

@@ -4,11 +4,11 @@
 
 ```ts
 // src/lib/projects/types.ts
-export const CUBE_FACES = ["U", "D", "F", "B", "R", "L"] as const;
-export type CubeFace = (typeof CUBE_FACES)[number];      // Up, Down, Front, Back, Right, Left
+export const CUBE_FACES = ['U', 'D', 'F', 'B', 'R', 'L'] as const;
+export type CubeFace = (typeof CUBE_FACES)[number]; // Up, Down, Front, Back, Right, Left
 
 export type ProjectCategory =
-  | "web" | "three-d" | "tooling" | "open-source" | "design" | "experiment";
+  'web' | 'three-d' | 'tooling' | 'open-source' | 'design' | 'experiment';
 
 export interface Project {
   /** Stable, URL-safe. Used as ?project= value and as the sticker slot reference. */
@@ -34,15 +34,15 @@ export interface Project {
 }
 
 export interface StickerSlot {
-  id: StickerId;               // "F10"
-  face: CubeFace;              // "F"
-  row: 0 | 1 | 2;              // 0 = top/up in face-local space
-  col: 0 | 1 | 2;              // 0 = left in face-local space
-  project: Project | null;     // null => reserved tile
+  id: StickerId; // "F10"
+  face: CubeFace; // "F"
+  row: 0 | 1 | 2; // 0 = top/up in face-local space
+  col: 0 | 1 | 2; // 0 = left in face-local space
+  project: Project | null; // null => reserved tile
   /** Precomputed presentation values (memoised once). */
-  accent: string;              // CSS/three hex derived from category
-  glyph: string;               // e.g. "01" drawn into the texture atlas
-  edgeType: "corner" | "edge" | "center";
+  accent: string; // CSS/three hex derived from category
+  glyph: string; // e.g. "01" drawn into the texture atlas
+  edgeType: 'corner' | 'edge' | 'center';
 }
 ```
 
@@ -53,14 +53,14 @@ export interface StickerSlot {
 
 Faces are identified by their outward normal:
 
-| Face | Normal | Face-local "right" | Face-local "down" | Reads as |
-| --- | --- | --- | --- | --- |
-| `U` | `+Y` | `+X` | `+Z` | top of the cube, viewed from above |
-| `D` | `−Y` | `+X` | `−Z` | bottom, viewed from below |
-| `F` | `+Z` | `+X` | `−Y` | front |
-| `B` | `−Z` | `−X` | `−Y` | back |
-| `R` | `+X` | `−Z` | `−Y` | right |
-| `L` | `−X` | `+Z` | `−Y` | left |
+| Face | Normal | Face-local "right" | Face-local "down" | Reads as                           |
+| ---- | ------ | ------------------ | ----------------- | ---------------------------------- |
+| `U`  | `+Y`   | `+X`               | `+Z`              | top of the cube, viewed from above |
+| `D`  | `−Y`   | `+X`               | `−Z`              | bottom, viewed from below          |
+| `F`  | `+Z`   | `+X`               | `−Y`              | front                              |
+| `B`  | `−Z`   | `−X`               | `−Y`              | back                               |
+| `R`  | `+X`   | `−Z`               | `−Y`              | right                              |
+| `L`  | `−X`   | `+Z`               | `−Y`              | left                               |
 
 Sticker id = `face + row + col`, `row`/`col` in `0..2` measured in face-local space, so `F00` is the
 top-left of the front face **as the visitor sees it** and `F22` is bottom-right. `U00` is the
@@ -87,9 +87,12 @@ both `1` → center.
   most important projects are visible from the default camera angle.
 - Glyph: two-digit sequential index in dataset order (`01`…`54`), used in the sticker atlas and as the
   list's leading label. It is stable across content edits unless order changes; it is not an id.
-- Colour: `accent` is derived from `category` through a fixed palette in `global.css` tokens
-  (`--cat-web`, …); the same hex is passed to three. No per-project colours, so the cube reads as six
-  faces rather than 54 random tiles.
+- Colour: `accent` is resolved from `theme.tokens.stickerPalette[face]` (via the project's category), and
+  the same value is passed to three. Theme values and the face/category mapping live in
+  [theming-and-design-system.md](./theming-and-design-system.md) §4.5. No per-project colours, so the
+  cube reads as six faces rather than 54 random tiles. Category is identified primarily by its
+  two-letter mark and glyph, with hue as a secondary cue, so the six faces stay distinguishable within
+  a restrained palette.
 - Text lengths are bounded and validated: `title ≤ 40`, `summary ≤ 140` chars, `tech.length ≤ 6`,
   `description` 1–4 paragraphs. Longer copy lives in the panel, not on the cube.
 - **No `any` and no optional-everything**: `slug`, `title`, `summary`, `category`, `tech`, `slot` are
@@ -97,7 +100,7 @@ both `1` → center.
 
 ## 4. Validation and failure behaviour
 
-`lib/projects/slots.ts` exports `buildSlots(projects: Project[]): StickerSlot[]` which:
+`lib/projects/slots.ts` exports `buildSlots(projects: Project[], tokens: ThemeTokens): StickerSlot[]` which:
 
 1. Verifies slot ids are unique (two projects on one sticker → error naming both slugs).
 2. Verifies each `slot` matches the `StickerId` shape and belongs to a real face/row/col.
@@ -133,7 +136,7 @@ bug, not a state. In development the error lists every violation at once, not ju
   "tech": ["three-js", "typescript", "webgl"],
   "url": "https://example.com/atlas",
   "repoUrl": "https://github.com/example/atlas",
-  "slot": "L00"
+  "slot": "L00",
 }
 ```
 

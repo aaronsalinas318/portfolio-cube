@@ -16,9 +16,13 @@ npm run test    # vitest run (pure logic)
 Step 0 creates these scripts; every later step must pass all four (test may be a no-op "0 tests"
 until Step 1, which adds the first suite).
 
-Estimated total: 11 required commits + 1 optional (Step 10). Should the reviewer prefer, Steps 5 and 6
-can merge; they are split because hover and orbit fail for different reasons and are easier to
-verify (and revert) separately.
+Estimated total: 12 required commits + 1 optional (Step 10); Step 0b establishes the typed theme system
+and the colour palette after the scaffold, before any UI or 3D work depends on colour. Should the
+reviewer prefer, Steps 5 and 6 can merge; they are split because hover and orbit fail for different
+reasons and are easier to verify (and revert) separately.
+
+Playbook for anything colour-related: [theming-and-design-system.md](./theming-and-design-system.md).
+It owns the theme contract, the token values, the CSS bridge and the "add a palette" recipe.
 
 ---
 
@@ -45,8 +49,9 @@ portfolio features yet.
 - `.gitignore` (node_modules, dist, .astro, .env*).
 - `src/layouts/BaseLayout.astro` with `<html lang="en">`, title, meta description, viewport, skip
   link and `<slot />`; `src/pages/index.astro` with a placeholder heading rendered through the layout.
-- `src/styles/global.css`: design tokens only — background/foreground, `--cat-*` accent palette,
-  spacing scale, font stack, `prefers-reduced-motion` reset. No component styling yet.
+- `src/styles/global.css`: design tokens only — spacing scale, radii, font stacks, type scale,
+  `prefers-reduced-motion` reset. No component styling yet and no colour literals; colours arrive with
+  the Step 0b theme bridge. Step 0 shipped placeholder values; Step 0b removes them.
 - Delete the scaffold's starter assets/components that are not used.
 
 **Data / state flow.** None. Static page, no islands.
@@ -60,10 +65,79 @@ portfolio features yet.
 
 1. `npm run dev` serves `/` with the placeholder heading; `view-source` shows server-rendered HTML.
 2. `npm run check`, `npm run lint`, `npm run build`, `npm run preview` all pass.
-3. `dist/` contains no JS chunk over ~50 KB (no three.js yet).
+3. `dist/` contains no `three.js` code and `/` references no scripts. Astro still emits the React
+   renderer's client chunk for the integration (measured: 220 KB raw / 68 KB gz, unreferenced by the
+   page); record the number rather than treating it as a failure, or revisit the integration order.
 4. `git status` shows only intended scaffold files; `docs/` is untouched.
 
 **Commit.** `chore: scaffold astro react app with typescript, eslint and vitest`
+
+---
+
+## Step 0b — Typed theme system and Editorial Obsidian & Gold preset
+
+**Goal.** Establish colour as a typed, pluggable data contract before any UI or 3D work: theme schema,
+registry, `editorialObsidianGold` preset, SSR CSS-variable bridge, runtime store/provider and tests.
+No visible layout change; the shell simply adopts the palette.
+
+**Target files**
+
+- `src/theme/types.ts` — `Theme`, `ThemeTokens`, `StickerFace`, `StickerPalette`, `LightingTokens`,
+  `StickerEmissiveTokens`. No React imports.
+- `src/theme/themes/editorial-obsidian-gold.ts` — the default palette with the exact values in
+  `theming-and-design-system.md` §4, including `stickerPalette`/`stickerInk` for the six faces and the
+  lighting tokens.
+- `src/theme/registry.ts` — `themes` map, `ThemeId`, `DEFAULT_THEME_ID`, `ACTIVE_THEME`, `getTheme()`.
+- `src/theme/css.ts` — `themeToCssVariables()`, `themeToCssText(theme, selector = ':root')` and
+  `applyThemeToElement()`; pure/string functions stay DOM-free at module scope.
+- `src/theme/store.ts` — `getActiveTheme()`, `setActiveTheme()`, `subscribeToTheme()`; a tiny external
+  store so DOM CSS and the canvas can switch together.
+- `src/theme/ThemeProvider.tsx` — subscribes with `useSyncExternalStore`, applies variables and
+  `color-scheme` to `document.documentElement`, exports `useTheme()`.
+- `src/theme/index.ts` — barrel for React components (`useTheme`, `ThemeProvider`, types); pure modules
+  must import `@/theme/types` with `import type` and receive tokens as arguments.
+- `src/styles/global.css` — spacing/type/radii/motion only; every colour is
+  `var(--color-*)`/`var(--cat-*)`; zero hex literals, including the vignette.
+- `src/layouts/BaseLayout.astro` — injects `themeToCssText(ACTIVE_THEME)` as an inline `<style>` in
+  `<head>` so the palette is correct on first paint with no JS.
+- `src/tests/theme.test.ts` — token validation, registry parity, contrast pairs, CSS variable mapping
+  and a source scan forbidding hex literals in components and `global.css`. Contrast helper lives in
+  the test file (no production colour maths).
+- `docs/theming-and-design-system.md` — already the source of truth; update it in the same commit if
+  an implementation detail changes.
+- Do **not** create `src/lib/theme.ts`; superseded by `src/theme/`.
+
+**Data / state flow.** Build time: `ACTIVE_THEME → themeToCssText → <style>` in the static HTML.
+Runtime: `DEFAULT_THEME_ID` seeds the store; `ThemeProvider` subscribes and rewrites `:root` variables
+plus `color-scheme` when `setActiveTheme(id)` is called. No persistence in v1 (a localStorage/cookie
+choice is a later extension).
+
+**3D interactions.** None in this step. The tokens are the contract: Step 3 reads
+`canvasClearColor` and `lighting` via `useTheme()`; Step 4 reads `stickerPalette`, `stickerInk`,
+`stickerReserved` and `stickerEmissive`.
+
+**Mobile / fallback.** The SSR style block works without JavaScript and on every device. Confirm text
+stays ≥ 16 px effective and the vignette introduces no horizontal overflow at 360 px.
+
+**Verification criteria**
+
+1. `view-source:` of `/` contains a `:root` block with `--color-bg-primary: #0B0C0E`,
+   `--color-bg-surface: #14161A`, `--color-border-subtle: #252932`, `--color-text-primary: #FBF3DA`,
+   `--color-text-secondary: #A3A8B4`, `--color-accent-primary: #D7B25E`,
+   `--color-accent-secondary: #A83241` and all six `--cat-*` values.
+2. `grep -RnE '#[0-9A-Fa-f]{3,8}' src/components src/styles/global.css` prints nothing; only
+   `src/theme/themes/**` owns hex values.
+3. DevTools: `getComputedStyle(document.documentElement).getPropertyValue('--color-accent-primary')`
+   returns the theme's accent value (`#D7B25E` or its normalised equivalent) with JS disabled and
+   enabled.
+4. `theme.test.ts` passes and fails if a theme value, face palette entry or CSS variable mapping drifts;
+   core contrast pairs are enforced for every registered theme.
+5. Adding a second registered theme and pointing `DEFAULT_THEME_ID` at it changes the DOM palette and
+   the unit-test expectations with no component edit; runtime switching is proven once `ThemeProvider`
+   mounts in Step 3.
+6. `check`/`lint`/`test`/`build` pass; `/` still renders server-side with no JS and no hydration error.
+
+**Commit.** `feat(theme): add typed theme system with editorial obsidian and gold palette`
 
 ---
 
@@ -76,15 +150,18 @@ portfolio features yet.
 - `src/lib/projects/types.ts` — `Project`, `StickerSlot`, `CubeFace`, `StickerId`, `ProjectCategory`.
 - `src/lib/projects/projects.data.ts` — seed dataset of **18–24 realistic projects** (all English,
   plausible titles/summaries/tech), spread over six faces, leaving some reserved slots.
-- `src/lib/projects/slots.ts` — `buildSlots()`, `getProjects()`, `getProjectBySlug()`,
-  `getAdjacentProjects()` (dataset order, skipping reserved), `assertValidDataset()`.
+- `src/lib/projects/slots.ts` — `buildSlots(projects, tokens)`, `getProjects()`, `getProjectBySlug()`,
+  `getAdjacentProjects()` (dataset order, skipping reserved), `assertValidDataset()`. `tokens` is the
+  `ThemeTokens` argument used to resolve each slot's accent; the module never imports `@/theme` at
+  runtime.
 - `src/lib/projects/index.ts` — the public accessor seam (ADR-002; components never import the array).
 - `src/lib/filters.ts` — pure `matchesFilter(project, filter)`, `deriveTags(projects)`,
   `filterCount()`, plus encode/decode of `category:web` / `tech:three-js` strings.
 - `src/tests/slots.test.ts`, `src/tests/filters.test.ts`.
 
-**Data / state flow.** `projects.data.ts → assertValidDataset → buildSlots → frozen StickerSlot[54]`.
-Everything is a pure function of the dataset; nothing is stored at runtime.
+**Data / state flow.** `projects.data.ts → assertValidDataset → buildSlots(projects, ACTIVE_THEME.tokens)
+→ frozen StickerSlot[54]`. Everything is a pure function of the dataset and tokens; nothing is stored at
+runtime.
 
 **3D interactions.** None (but `buildSlots` output is exactly the shape the cube consumes in Step 4).
 
@@ -94,7 +171,9 @@ Everything is a pure function of the dataset; nothing is stored at runtime.
 
 1. `buildSlots` returns exactly 54 slots in `U,D,F,B,R,L` × row-major order; `--expected count` asserted.
 2. Tests prove: duplicate slot rejected, unknown slug rejected, bad URL scheme rejected, reserved slots
-   have `project: null`, `edgeType` correct for `F00`/`F01`/`F11`, accent derived from category.
+   have `project: null`, `edgeType` correct for `F00`/`F01`/`F11`, accent resolved from the theme's
+   `stickerPalette` for the project's category, and `CubeFace` agrees with the theme's `StickerFace`
+   union.
 3. `getAdjacentProjects` wraps correctly and skips reserved slots.
 4. `npm run test` passes; `check`/`lint`/`build` pass.
 5. No component imports `projects.data.ts` (checked by a grep in review; only `lib/projects/index.ts`
@@ -116,14 +195,14 @@ Everything is a pure function of the dataset; nothing is stored at runtime.
   real `<a href={"/?project=" + slug}>` with index, title, summary, year, tech chips.
 - `src/components/FilterBar.astro` (static version; becomes interactive in Step 8).
 - `src/styles/global.css` — list typography, card grid (1 col < 640 px, 2 cols ≥ 640, 3 ≥ 1024),
-  focus-visible rings, AA contrast in both themes.
+  focus-visible gold rings, AA contrast against the dark palette (dark-only product, no light theme).
 
 **Data / state flow.** `getProjects()` at build time → HTML. Links are query-string deep links, which
 Step 7 will honour after hydration.
 
 **3D interactions.** None.
 
-**Mobile / fallback.** The list *is* the fallback; verify at 360 px width that no horizontal scroll
+**Mobile / fallback.** The list _is_ the fallback; verify at 360 px width that no horizontal scroll
 appears and tap targets are ≥ 44 px.
 
 **Verification criteria**
@@ -146,11 +225,13 @@ and degrades safely.
 
 **Target files**
 
-- `src/components/PortfolioCube.tsx` — island root: `supportsWebGL()` probe, `Suspense` fallback,
-  error boundary, `<Canvas dpr={[1,2]} camera={{ fov: 38, position: [3.4,2.9,4.6] }}>`.
-- `src/components/cube/CubeScene.tsx` — lights, contact shadow, `CubieGrid`, placeholder controls off.
-- `src/components/cube/CubieGrid.tsx` — 27 rounded cubies, 54 sticker planes with a flat accent colour
-  (no glyphs, no project data yet).
+- `src/components/PortfolioCube.tsx` — island root: wraps the tree in `<ThemeProvider>`, `supportsWebGL()`
+  probe, `Suspense` fallback, error boundary, `<Canvas dpr={[1,2]} camera={{ fov: 38, position:
+[3.4,2.9,4.6] }} gl={{ alpha: true }}>`.
+- `src/components/cube/CubeScene.tsx` — reads `useTheme()` for `canvasClearColor` and the
+  `lighting` tokens, then lights, contact shadow, `CubieGrid`, placeholder controls off.
+- `src/components/cube/CubieGrid.tsx` — 27 rounded cubies using `cubeCoreColor`/roughness/metalness, 54
+  sticker planes with a flat face tint from `stickerPalette` (no glyphs, no project data yet).
 - `src/components/CubeFallback.tsx` — "3D view unavailable" notice + link to the list.
 - `src/lib/webgl.ts` — `supportsWebGL()` memoised probe, returns boolean, no module-scope DOM access.
 - `src/lib/cube/geometry.ts` — `stickerTransform(face,row,col)` → position + quaternion (Step 1 math).
@@ -163,7 +244,8 @@ and degrades safely.
 intentional so a rendering bug is isolated from the data layer.
 
 **3D interactions.** None interactive. Default camera framing shows F/U/R. No controls, so nothing
-can fight later pointer work.
+can fight later pointer work. Every material and light colour comes from `useTheme()`; the scene compiles
+with no hex literal.
 
 **Mobile / fallback.** Below 768 px the canvas is **not** mounted by default (Step 9 adds the opt-in
 button); Step 3 shows a static "3D view available on larger screens" note there. If WebGL is missing,
@@ -182,6 +264,8 @@ button); Step 3 shows a static "3D view available on larger screens" note there.
 5. `geometry.test.ts` asserts known transforms: `F11 → [0,0,1.515]`, `U00 → [-1,1.515,-1]`,
    `R22 → [1.515,-1,-1]` (within float tolerance) and normals match face direction.
 6. No console errors/warnings on load; canvas resize at 900 px and back does not distort the cube.
+7. Switching `setActiveTheme(id)` in a temporary dev button recolours the background, cubies and lights
+   together with the DOM (button removed before commit).
 
 **Commit.** `feat(cube): mount client-only three.js canvas with static 3d cube`
 
@@ -194,16 +278,18 @@ read as intentional.
 
 **Target files**
 
-- `src/lib/cube/textures.ts` — atlas builder (7×8 cells of 128 px) with `drawCell(kind, accent,
-  glyph)`; returns `{ texture, uvFor(stickerIndex) }`; cached, disposed on unmount.
+- `src/lib/cube/textures.ts` — atlas builder (7×8 cells of 128 px) with
+  `drawCell(kind, fill, ink, glyph)`; takes the resolved `ThemeTokens` as an argument (no React, no
+  implicit active theme); returns `{ texture, uvFor(stickerIndex) }`; cached, disposed on unmount.
 - `src/lib/cube/uv.ts` (or inside textures) — cell index → `offset/repeat` for the shared geometry.
 - `src/components/cube/Sticker.tsx` — memoised mesh: geometry shared, per-sticker material with
-  atlas-mapped texture, accent emissive base, `featured` ring from the cell art.
-- `src/components/cube/CubieGrid.tsx` — consumes `StickerSlot[54]` from `getSlots()`; renders
-  reserved cells as slate tiles, no pointer handlers yet.
-- `src/components/cube/CubeScene.tsx` — pass slots down, keep lights unchanged.
+  atlas-mapped texture, `stickerEmissive` base from the theme, `featured` ring from the cell art.
+- `src/components/cube/CubieGrid.tsx` — consumes `StickerSlot[54]` from `getSlots()`; reads
+  `useTheme()` for `stickerReserved`/`borderSubtle` and renders reserved cells, no pointer handlers yet.
+- `src/components/cube/CubeScene.tsx` — pass slots and resolved tokens down; keep lights unchanged.
 
-**Data / state flow.** `projects.data.ts → buildSlots() → StickerSlot[54] → atlas cells + meshes`.
+**Data / state flow.** `projects.data.ts → buildSlots(projects, ACTIVE_THEME.tokens) → StickerSlot[54] →
+atlas cells (face fill = tokens.stickerPalette[face], ink = tokens.stickerInk[face]) + meshes`.
 Memoise slots and atlas with module-level `useMemo`/`useState` initialisers so hot reload and re-renders
 do not rebuild textures.
 
@@ -215,7 +301,8 @@ z-fighting at grazing angles and no pink/magenta textures (sRGB misconfiguration
 
 **Verification criteria**
 
-1. 54 stickers render, 18–24 with glyphs/accents, remainder slate with dots; no duplicated glyph.
+1. 54 stickers render, 18–24 with glyphs/category tints, remainder reserved with dots; no duplicated
+   glyph, and glyph ink meets contrast per `theming-and-design-system.md` §4.5.
 2. Sticker glyphs are crisp at 2× DPR and not mirrored on `B`, `L`, `D` faces (a classic UV bug —
    check by orbiting, temporarily enabling controls in dev only).
 3. Corners/edges show the featured notch; centres do not.
@@ -293,15 +380,15 @@ pull-to-refresh or back-swipe hijack inside the canvas). Two-finger gesture doll
 
 **Verification criteria** — unit tests must cover:
 
-| Path | Expected |
-| --- | --- |
-| down → up, same point, 120 ms | `tap` |
-| down → up, 6 px away, 300 ms | `tap` |
-| down → up, 12 px away | `drag` |
+| Path                                            | Expected                     |
+| ----------------------------------------------- | ---------------------------- |
+| down → up, same point, 120 ms                   | `tap`                        |
+| down → up, 6 px away, 300 ms                    | `tap`                        |
+| down → up, 12 px away                           | `drag`                       |
 | down → move 40 px → back to origin → up, 400 ms | `drag` (cumulative distance) |
-| down → up, same point, 700 ms | `none` (long press) |
-| second pointer down mid-gesture | current gesture cancelled |
-| right/middle button | `none` |
+| down → up, same point, 700 ms                   | `none` (long press)          |
+| second pointer down mid-gesture                 | current gesture cancelled    |
+| right/middle button                             | `none`                       |
 
 Manual:
 
@@ -469,7 +556,7 @@ addressed with real value rather than ceremony.
 - `src/lib/projects/query.ts` — `projectsQueryOptions` (`queryKey: ["projects"]`, `staleTime: Infinity`,
   `retry: 1`), `fetchProjects()` with `response.ok` check and a typed parse.
 - `src/components/CubeSection.tsx` — `QueryClientProvider` created once (`useState(() => new
-  QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } }))`), `initialData` from
+QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } }))`), `initialData` from
   the serialised dataset, `select` to keep components unchanged.
 - `src/lib/projects/index.ts` — async accessor path used by the island only; server-rendered list keeps
   the synchronous import so SEO/no-JS do not depend on a fetch.
@@ -540,10 +627,10 @@ most likely source of a "frozen" cube on low-end devices).
 
 ## Review gates
 
-| Gate | When | Question |
-| --- | --- | --- |
-| G0 | After this plan is approved | Is the stack decision (ADR-001) and Query deferral (ADR-002) accepted? |
-| G1 | After Step 3 | Does the Astro↔three.js island work without SSR errors? If not, stop and re-plan before building on it. |
-| G2 | After Step 4 | Is the sticker-as-project legible enough, or does the cube need larger stickers/fewer slots? |
-| G3 | After Step 7 | Is drag-vs-click trustworthy in real use? |
-| G4 | Before Step 10 | Is a fetched data source actually happening? If no, skip the step. |
+| Gate | When                        | Question                                                                                                |
+| ---- | --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| G0   | After this plan is approved | Is the stack decision (ADR-001) and Query deferral (ADR-002) accepted?                                  |
+| G1   | After Step 3                | Does the Astro↔three.js island work without SSR errors? If not, stop and re-plan before building on it. |
+| G2   | After Step 4                | Is the sticker-as-project legible enough, or does the cube need larger stickers/fewer slots?            |
+| G3   | After Step 7                | Is drag-vs-click trustworthy in real use?                                                               |
+| G4   | Before Step 10              | Is a fetched data source actually happening? If no, skip the step.                                      |

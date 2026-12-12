@@ -156,3 +156,42 @@ or facet the data with the existing filter system.
   is installed in Step 0, not retrofitted.
 - **Vitest** for pure modules only (`geometry`, `pointer`, `slots`, `filters`). No browser-mode or
   visual-regression tests in v1; the 3D layer is verified manually against a written checklist.
+
+---
+
+## ADR-006 — Theme as typed data with a CSS-variable bridge
+
+**Context.** Colour is used by two renderers with different consumption models: the DOM wants CSS
+custom properties, Three.js wants resolved colour strings for materials and lights. Duplicating the
+palette (one CSS block, one TS object) guarantees drift; making every 3D component read CSS variables is
+impossible (WebGL does not compute `var()`), and a page-level React provider cannot wrap Astro's
+server-rendered DOM.
+
+**Options.**
+
+1. **CSS-only tokens** plus a TS mirror for three.js. Simple to start, but two sources of truth that
+   drift silently, and no typed guarantee that a theme defines all six faces.
+2. **React context only.** Idiomatic inside an island, but the server-rendered list can only consume
+   CSS, and Astro pages cannot mount the provider around static markup without a React island.
+3. **Typed theme object → generated CSS variables (SSR) + runtime store → context.** One data source;
+   DOM reads variables, 3D reads the same object through `useTheme()`.
+
+**Decision: option 3.**
+
+- `src/theme/types.ts` is the contract; `src/theme/themes/*.ts` is the only place hex values live.
+- `themeToCssText(ACTIVE_THEME)` is injected into `<head>` at build time, so first paint is correct
+  with JavaScript disabled; no CSS/TS mirror exists to drift.
+- A tiny external store (`src/theme/store.ts`) holds the active theme id; `ThemeProvider` bridges it to
+  React with `useSyncExternalStore`, rewrites `:root` variables and re-renders 3D consumers.
+- Pure logic receives `ThemeTokens` as an argument (`buildSlots`, `textures`), so it never imports
+  React and stays testable in Node.
+- `src/tests/theme.test.ts` enforces token shape, registry parity, contrast pairs and a source scan that
+  forbids hex literals in components and `global.css`.
+
+**Trade-offs.** A small amount of plumbing (registry + bridge + store) and a build-time inline style
+block. In exchange, adding a palette is one file and one registry line, and the cube cannot fall out of
+sync with the page.
+
+**Revisit if.** A theme needs per-component structural changes (not just colour), or runtime switching
+becomes user-facing enough to need persistence and a proper selector UI; both fit the existing store
+without changing the contract.

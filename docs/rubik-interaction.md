@@ -25,27 +25,33 @@ match it; if a decision changes, this file is updated in the same commit.
 
 ## 2. Scene composition
 
-- Background transparent; page background shows through. A soft key light, a fill light and a low
-  ambient light, plus a subtle contact shadow plane far below the cube (or `ContactShadows` if it
+- Background: the canvas wrapper paints `canvasClearColor` (default `--color-bg-primary` `#0B0C0E`) with
+  the CSS radial vignette from `--color-bg-surface` → `--color-bg-primary` behind it; the renderer keeps
+  `alpha: true` (see `theming-and-design-system.md` §4.3–§4.4). A soft key light, a fill light and a
+  low ambient light, plus a subtle contact shadow plane far below the cube (or `ContactShadows` if it
   stays under ~8 KB of code and is stable on mobile — decided in Step 3).
 - 27 cubie bodies: rounded boxes, size `0.94`, corner radius `0.06`, gap `0.06` between cubies
-  (so `1 - 0.94` visually separates them), graphite plastic (`#14161a`, roughness `0.55`,
-  metalness `0.15`).
+  (so `1 - 0.94` visually separates them), obsidian plastic from `cubeCoreColor`
+  (`--color-bg-surface` `#14161A`, `cubeCoreRoughness 0.55`, `cubeCoreMetalness 0.12`).
+- Lighting uses the warm key, muted fill and gold rim in `tokens.lighting`; no bloom or postprocessing in
+  v1. All colours come from `useTheme()`, never a literal.
 - 54 stickers: planes `0.84 × 0.84` with rounded-corner alpha mask, offset `+0.012` along the face
   normal from the cubie surface to avoid z-fighting. Rounded corners are part of the texture, not
   geometry, so all stickers share one geometry.
-- Sticker material: `MeshStandardMaterial` with `map` (atlas cell), `emissive` (state-driven),
-  `emissiveIntensity` (state-driven), `roughness 0.42`. One material instance per sticker (needed for
-  independent emissive), disposed on unmount.
+- Sticker material: `MeshStandardMaterial` with `map` (atlas cell), `emissive` (state tint from
+  `stickerHoverRim`/`stickerSelectedRim`), `emissiveIntensity` from `stickerEmissive` (capped at `0.3`),
+  `stickerRoughness 0.62`, `stickerMetalness 0`, `stickerEnvMapIntensity 0.35`. One material instance per
+  sticker (needed for independent emissive), disposed on unmount.
 - Draw order is stable; no transparency sorting issues because stickers are opaque with alpha-tested
   texture, not blended. Transparent sticker overlays are avoided.
 
 ## 3. Sticker texture atlas
 
 - Built once at island mount into a single `<canvas>` of 7 columns × 8 rows × 128 px = `896 × 1024`.
-- Cell content: category accent as fill, a two-digit index glyph in near-white with a 2 px dark
-  outline, and a small corner notch on corners/edges for the "featured" cue.
-- Reserved cells: slate fill `#2a2d34`, single muted dot, no glyph.
+- Cell content: face fill from `tokens.stickerPalette[face]`, a two-digit glyph whose ink is
+  `tokens.stickerInk[face]`, plus a small gold corner notch on corners/edges for the "featured" cue.
+  Glyph ink must meet ≥ 4.5:1 against its fill (`theming-and-design-system.md` §4.5).
+- Reserved cells: `stickerReserved` fill, `borderSubtle` inset border, single secondary-text dot, no glyph.
 - Cached by `category|glyph|edgeType`; at most 54 cells written, one texture upload
   (`texture.needsUpdate = true` once). Never one `CanvasTexture` per sticker.
 - Implementation notes: `CanvasTexture` with `colorSpace = SRGBColorSpace`, `anisotropy` set from
@@ -56,7 +62,7 @@ match it; if a decision changes, this file is updated in the same commit.
 The hard requirement: dragging to orbit must never open a project. R3F's `onClick` fires on pointer-up
 over the same object and does not reliably encode a movement threshold across browsers, and
 `OrbitControls` consumes pointer events on its own canvas listener. Therefore we implement the
-classification explicitly and treat R3F events as *hit-testing* only.
+classification explicitly and treat R3F events as _hit-testing_ only.
 
 **Per pointer, captured in a `useRef` (mutable, no re-render):**
 
@@ -113,14 +119,18 @@ Rules and edge cases:
 
 State precedence for a sticker: **selected > hovered > filtered-out > featured/reserved > default.**
 
-| State | Emissive intensity | Other |
-| --- | --- | --- |
-| Default (bound) | `0.12` | accent map texture, rounded corners |
-| Featured (corner/edge) | `0.18` | thin accent ring in the atlas cell |
-| Hovered | `0.55`, lerp over 120 ms | scale `1.035`, cursor `pointer`, tooltip with title + index |
-| Selected | `0.85`, lerp over 160 ms, slight `+0.03` push-out along normal | accent outline in panel colour; list row `aria-current="true"` |
-| Filtered out | `0.02`, desaturated (texture swapped to a grey variant at atlas build) | non-interactive (no hover, no click), pointer cursor stays `grabbing`/`default` |
-| Reserved | `0.04` | neutral slate, muted dot, never interactive |
+| State                  | Emissive (tint from `stickerEmissive`/rim tokens)                | Other                                                                           |
+| ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Default (bound)        | `0.05`                                                           | face fill from the atlas, rounded corners                                       |
+| Featured (corner/edge) | `0.09`                                                           | thin gold ring in the atlas cell                                                |
+| Hovered                | `0.18`, lerp over 120 ms                                         | scale `1.035`, cursor `pointer`, tooltip with title + index                     |
+| Selected               | `0.26`, lerp over 160 ms, slight `+0.03` push-out along normal   | gold ring at full opacity; list row `aria-current="true"`                       |
+| Filtered out           | `0.0`, face fill desaturated (atlas variant)                     | non-interactive (no hover, no click), pointer cursor stays `grabbing`/`default` |
+| Reserved               | `0.0`                                                            | `stickerReserved` fill, muted dot, never interactive                            |
+
+Emissive stays at or below `0.3`: above that, ACES tone mapping pushes gold toward white and the
+dark glyph ink loses contrast. Full state colours and DOM counterparts live in
+`theming-and-design-system.md` §8.
 
 - Transitions use per-frame lerp in `useFrame` for emissive/scale (cheap, no re-render), **not** React
   state changes per frame. React state only changes on discrete events (hover in/out, selection).

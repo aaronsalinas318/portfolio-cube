@@ -19,6 +19,7 @@ TypeScript, ESLint (flat config) and Vitest are wired up in Step 0.
 ## Documentation
 
 - `docs/README.md` — index and reading order
+- `docs/theming-and-design-system.md` — typed theme contract, Editorial Obsidian & Gold tokens and the CSS/3D bridge
 - `docs/architecture.md` — folder layout, rendering strategy, state ownership
 - `docs/design-decisions.md` — ADRs and their revisit triggers
 - `docs/data-model.md` — project data and cube slot mapping
