@@ -24,14 +24,14 @@ Non-goals for v1 (kept out on purpose, each is an explicitly listed extension):
 ├── tsconfig.json             # strict, path alias `@/*` -> `src/*`
 ├── package.json
 ├── docs/                     # this folder
-├── public/                   # favicon, og image, static assets only
+├── public/                   # favicon, og image, fonts (Rubik WOFF2 + OFL licence)
 └── src/
     ├── pages/
     │   └── index.astro               # static HTML shell + list + cube island
     ├── layouts/
-    │   └── BaseLayout.astro          # <head>, fonts, global CSS, skip link
+    │   └── BaseLayout.astro          # <head>, Rubik preload, global CSS, skip link
     ├── styles/
-    │   └── global.css                # non-colour foundations; consumes theme CSS variables
+    │   └── global.css                # Rubik @font-face, type/space, theme CSS variables
     ├── theme/                        # typed, pluggable colour contract (see theming doc)
     │   ├── types.ts                  # Theme, ThemeTokens, palette + lighting types
     │   ├── themes/
@@ -93,6 +93,10 @@ GET /  ──►  Astro (static build)
 - **The theme is SSR-serialised.** `BaseLayout` injects `themeToCssText(ACTIVE_THEME)` into `<head>`, so
   the DOM is fully coloured before hydration and without JavaScript. Runtime theme changes only rewrite
   `:root` variables; the static HTML remains the no-JS baseline.
+- **Rubik is self-hosted and preloaded.** One variable Latin WOFF2 lives in `public/fonts/`; `BaseLayout`
+  preloads it with `crossorigin`, and `global.css` declares it with `font-display: optional`. No
+  third-party font request, no FOUT and no font-swap CLS; the fallback stack renders if the font is not
+  ready. Canvas glyphs wait for `document.fonts.load` before the atlas is drawn (Step 4).
 - **`client:only="react"` for the cube island.** Three.js and R3F touch `window`, `document` and
   `WebGLRenderingContext` at import/evaluation time; `client:only` guarantees the module graph never
   executes during the build. It also produces a separate client chunk, so the three.js payload is
@@ -168,6 +172,8 @@ pointerup on sticker
 - `dpr={[1, 2]}` clamp, `frameloop="demand"` while idle (re-render only on interaction/resize) with
   a short `invalidate()` loop during intro animation.
 - `prefers-reduced-motion` disables intro rotation, idle bobbing and panel transitions.
+- Fonts: one preloaded Rubik variable WOFF2 (Latin subset) replaces every per-weight request; there is
+  no Google Fonts or Fontsource payload. Font loading must not contribute measurable CLS.
 - The list and all text render with JS disabled.
 
 ## 7. Accessibility

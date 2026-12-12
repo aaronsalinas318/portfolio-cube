@@ -195,3 +195,44 @@ sync with the page.
 **Revisit if.** A theme needs per-component structural changes (not just colour), or runtime switching
 becomes user-facing enough to need persistence and a proper selector UI; both fit the existing store
 without changing the contract.
+
+---
+
+## ADR-007 — Self-host Rubik and load it without font-swap CLS
+
+**Context.** The visual identity requires one geometric sans, Rubik, across headings, body, labels and
+counters. The portfolio is a first-impression page, so typography matters, but text must not jump while
+the font loads (CLS) or disappear (`font-display: block`). The site is static, English-only and has no
+CMS or server font pipeline.
+
+**Options.**
+
+1. **Google Fonts CDN.** Zero repo assets, but adds third-party DNS/TLS and privacy exposure, makes the
+   critical path depend on another origin, and still needs `preload` plus metric work.
+2. **`@fontsource-variable/rubik`.** Vite fingerprints and bundles the font and CSS, but adds a
+   dependency for one static file and hides the `@font-face`/preload pairing behind imports.
+3. **Self-host one variable WOFF2 with an explicit `@font-face` and preload.** No dependency, full
+   control of subset, `font-display` and cache, and the preload URL is a literal that cannot drift.
+
+**Decision: option 3, with `font-display: optional`.**
+
+- `public/fonts/rubik-latin-wght-normal.woff2` is the official Rubik variable font (weight `300 900`,
+  normal style, Latin subset); `public/fonts/Rubik-OFL.txt` ships the SIL OFL 1.1 licence.
+- `BaseLayout` preloads it with `as="font" type="font/woff2" crossorigin`; `global.css` declares it with
+  `unicode-range` and `font-display: optional`.
+- `optional` prevents a swap, so there is no FOUT and no font-swap CLS. The same-origin preload normally
+  wins the short block window; on a very slow first visit the exact fallback stack
+  `'Rubik', system-ui, -apple-system, sans-serif` remains for that page load, which is readable and
+  stable.
+- One variable file covers every used weight (400/500/600); no static weight files, no italics, no
+  non-Latin subsets because all copy is English.
+- The canvas atlas awaits `document.fonts.load('600 128px Rubik')` before drawing glyphs, so textures do
+  not bake a fallback face.
+
+**Trade-offs.** Rubik may be absent on a slow first load (by design) and the asset is a binary in the
+repository. In exchange there is no third-party request, no dependency, no CLS, and the font policy is
+reviewable in one `@font-face` block plus one preload tag.
+
+**Revisit if.** First-visit Rubik becomes a hard brand requirement on slow connections; then switch to
+`font-display: swap` with a local metric-overridden fallback face and re-verify CLS. Also revisit if the
+UI needs italics, another script, or more than the variable weight axis.

@@ -16,13 +16,15 @@ npm run test    # vitest run (pure logic)
 Step 0 creates these scripts; every later step must pass all four (test may be a no-op "0 tests"
 until Step 1, which adds the first suite).
 
-Estimated total: 12 required commits + 1 optional (Step 10); Step 0b establishes the typed theme system
-and the colour palette after the scaffold, before any UI or 3D work depends on colour. Should the
-reviewer prefer, Steps 5 and 6 can merge; they are split because hover and orbit fail for different
-reasons and are easier to verify (and revert) separately.
+Estimated total: 13 required commits + 1 optional (Step 10); Step 0b establishes the typed theme system
+and colour palette after the scaffold, and Step 0c adds the self-hosted Rubik typeface, both before any
+UI or 3D work depends on colour or type. Should the reviewer prefer, Steps 5 and 6 can merge; they are
+split because hover and orbit fail for different reasons and are easier to verify (and revert)
+separately.
 
-Playbook for anything colour-related: [theming-and-design-system.md](./theming-and-design-system.md).
-It owns the theme contract, the token values, the CSS bridge and the "add a palette" recipe.
+Playbooks: [theming-and-design-system.md](./theming-and-design-system.md) for colour, tokens, the CSS
+bridge, typography and the Rubik loading rules; [architecture.md](./architecture.md) for where the font
+asset and preload live.
 
 ---
 
@@ -49,9 +51,10 @@ portfolio features yet.
 - `.gitignore` (node_modules, dist, .astro, .env*).
 - `src/layouts/BaseLayout.astro` with `<html lang="en">`, title, meta description, viewport, skip
   link and `<slot />`; `src/pages/index.astro` with a placeholder heading rendered through the layout.
-- `src/styles/global.css`: design tokens only — spacing scale, radii, font stacks, type scale,
+- `src/styles/global.css`: design tokens only — spacing scale, radii, placeholder font stacks, type scale,
   `prefers-reduced-motion` reset. No component styling yet and no colour literals; colours arrive with
-  the Step 0b theme bridge. Step 0 shipped placeholder values; Step 0b removes them.
+  the Step 0b theme bridge, and the Rubik `@font-face` plus final stacks arrive with Step 0c. Step 0
+  shipped placeholder values; the later steps remove them.
 - Delete the scaffold's starter assets/components that are not used.
 
 **Data / state flow.** None. Static page, no islands.
@@ -141,6 +144,60 @@ stays ≥ 16 px effective and the vignette introduces no horizontal overflow at 
 
 ---
 
+## Step 0c — Self-host Rubik as the primary typeface
+
+**Goal.** Make Rubik the single UI typeface on every surface (headings, body, labels, counters) with one
+self-hosted variable font, a preload and `font-display: optional`, so there is no third-party request,
+no FOUT and no font-swap CLS. No layout or component feature changes.
+
+**Target files / actions**
+
+- `public/fonts/rubik-latin-wght-normal.woff2` — official Rubik variable font, normal style, weight axis
+  `300 900`, Latin subset. One file serves 400/500/600; do not add static weight files or italics.
+- `public/fonts/Rubik-OFL.txt` — SIL Open Font License 1.1 shipped beside the font.
+- `src/styles/global.css` — add the `@font-face` from `theming-and-design-system.md` §9.3
+  (`font-display: optional`, `unicode-range` for Latin plus UI punctuation); set
+  `--font-display`/`--font-sans` to exactly `'Rubik', system-ui, -apple-system, sans-serif`; keep
+  `--font-mono` for code only; set body `400`, labels/buttons/chips/counters `500`, headings and sticker
+  glyphs `600`; body `line-height 1.6`, headings `1.15`; counters use `font-variant-numeric:
+tabular-nums`. No serif display face.
+- `src/layouts/BaseLayout.astro` — preload `/fonts/rubik-latin-wght-normal.woff2` with
+  `as="font" type="font/woff2" crossorigin` before the stylesheet links.
+- `src/pages/index.astro` — no structural change; the existing heading/body adopt Rubik through tokens.
+- Docs: keep §9 of `theming-and-design-system.md`, this step and ADR-007 truthful if the asset or
+  loading strategy changes.
+
+**Data / state flow.** None. The font is a static asset; the preload is part of the document head and
+works with JavaScript disabled. No `document.fonts` work in this step (the canvas does not exist yet).
+
+**3D interactions.** None. The contract for Step 4: the sticker atlas awaits
+`document.fonts.load('600 128px Rubik')` before drawing and centres glyphs with `ctx.measureText()`.
+
+**Mobile / fallback.** `font-display: optional` keeps the exact fallback stack for that page load if the
+preloaded font is not ready; no swap, therefore no CLS. Verify at 360 px that Rubik's larger x-height
+does not cause overflow and that body copy remains ≥ 16 px effective.
+
+**Verification criteria**
+
+1. `dist/` contains the `.woff2` and the OFL text; `view-source` shows the preload in `<head>` before the
+   stylesheet, with `crossorigin`.
+2. Network: exactly one font request, served from this origin. No `fonts.googleapis.com`,
+   `fonts.gstatic.com`, `@fontsource` or other third-party font request.
+3. `document.fonts.check("600 16px Rubik")` is true after load; computed `font-family` on `body`, `h1`
+   and a counter starts with `Rubik`; 400/500/600 render from the single file.
+4. Lighthouse mobile with cache disabled and Slow 4G: CLS ≤ `0.01` (target `0`) and no visible font
+   swap. Blocking `/fonts/*` shows the fallback stack with readable text, no invisible text and no
+   layout shift.
+5. A live filter/count update does not shift surrounding content (tabular figures); no UI label or
+   counter uses the monospace stack.
+6. `public/fonts/` contains no extra weight, italic or non-Latin subset files.
+7. `check`/`lint`/`test`/`build` pass; `/` still renders server-side with no JS and takes Rubik from
+   CSS alone.
+
+**Commit.** `feat(type): add self-hosted Rubik primary typeface`
+
+---
+
 ## Step 1 — Project domain model, dataset and slot builder (logic only)
 
 **Goal.** The entire data layer, testable without a browser. No UI change.
@@ -194,8 +251,9 @@ runtime.
 - `src/components/ProjectList.tsx` — server-rendered, no hooks: grouped by category, each project a
   real `<a href={"/?project=" + slug}>` with index, title, summary, year, tech chips.
 - `src/components/FilterBar.astro` (static version; becomes interactive in Step 8).
-- `src/styles/global.css` — list typography, card grid (1 col < 640 px, 2 cols ≥ 640, 3 ≥ 1024),
-  focus-visible gold rings, AA contrast against the dark palette (dark-only product, no light theme).
+- `src/styles/global.css` — list typography in Rubik (body `400`, titles/labels `500`, counters with
+  tabular figures), card grid (1 col < 640 px, 2 cols ≥ 640, 3 ≥ 1024), focus-visible gold rings, AA
+  contrast against the dark palette (dark-only product, no light theme).
 
 **Data / state flow.** `getProjects()` at build time → HTML. Links are query-string deep links, which
 Step 7 will honour after hydration.
@@ -211,8 +269,10 @@ appears and tap targets are ≥ 44 px.
    response — content is not client-rendered.
 2. `view-source` shows all 18–24 projects and their links.
 3. With JS disabled in a browser, the full list is readable and links change the URL.
-4. Lighthouse (mobile) accessibility ≥ 95 and SEO ≥ 95 on this shell.
-5. Keyboard tab order moves through cards in visual order with a visible focus ring.
+4. Lighthouse (mobile) accessibility ≥ 95, SEO ≥ 95 and CLS ≤ `0.01` on this shell; all list text is
+   Rubik, with no third-party font request.
+5. Keyboard tab order moves through cards in visual order with a visible focus ring; list indices and
+   counts align on tabular figures.
 
 **Commit.** `feat(portfolio): render server-rendered accessible project list`
 
@@ -281,6 +341,9 @@ read as intentional.
 - `src/lib/cube/textures.ts` — atlas builder (7×8 cells of 128 px) with
   `drawCell(kind, fill, ink, glyph)`; takes the resolved `ThemeTokens` as an argument (no React, no
   implicit active theme); returns `{ texture, uvFor(stickerIndex) }`; cached, disposed on unmount.
+  Before drawing, `await document.fonts.load('600 128px Rubik')` (with a short timeout) and draw glyphs
+  at `600` in `'Rubik', system-ui, -apple-system, sans-serif`; centre them with `ctx.measureText()`.
+  If loading fails, draw the same fallback stack so the atlas is consistent, never half-swapped.
 - `src/lib/cube/uv.ts` (or inside textures) — cell index → `offset/repeat` for the shared geometry.
 - `src/components/cube/Sticker.tsx` — memoised mesh: geometry shared, per-sticker material with
   atlas-mapped texture, `stickerEmissive` base from the theme, `featured` ring from the cell art.
@@ -289,12 +352,13 @@ read as intentional.
 - `src/components/cube/CubeScene.tsx` — pass slots and resolved tokens down; keep lights unchanged.
 
 **Data / state flow.** `projects.data.ts → buildSlots(projects, ACTIVE_THEME.tokens) → StickerSlot[54] →
-atlas cells (face fill = tokens.stickerPalette[face], ink = tokens.stickerInk[face]) + meshes`.
-Memoise slots and atlas with module-level `useMemo`/`useState` initialisers so hot reload and re-renders
-do not rebuild textures.
+atlas cells (face fill = tokens.stickerPalette[face], ink = tokens.stickerInk[face], glyph in Rubik
+600) + meshes`. Memoise slots and atlas with module-level `useMemo`/`useState` initialisers so hot reload
+and re-renders do not rebuild textures.
 
-**3D interactions.** None yet; stickers are opaque with alpha-tested rounded corners. Verify no
-z-fighting at grazing angles and no pink/magenta textures (sRGB misconfiguration).
+**3D interactions.** None yet; stickers are opaque with alpha-tested rounded corners. The atlas is only
+drawn after Rubik is available (or after the timeout), so glyphs never bake the fallback face by
+accident. Verify no z-fighting at grazing angles and no pink/magenta textures (sRGB misconfiguration).
 
 **Mobile / fallback.** Atlas is 896×1024 — verify memory is not duplicated per sticker (one texture,
 54 UV offsets). On < 768 px the list still stands in; no new mobile behaviour.
@@ -303,13 +367,15 @@ z-fighting at grazing angles and no pink/magenta textures (sRGB misconfiguration
 
 1. 54 stickers render, 18–24 with glyphs/category tints, remainder reserved with dots; no duplicated
    glyph, and glyph ink meets contrast per `theming-and-design-system.md` §4.5.
-2. Sticker glyphs are crisp at 2× DPR and not mirrored on `B`, `L`, `D` faces (a classic UV bug —
-   check by orbiting, temporarily enabling controls in dev only).
-3. Corners/edges show the featured notch; centres do not.
-4. `renderer.info.memory.textures` is 1 (plus environment/shadow maps) via a temporary dev log,
+2. Sticker glyphs are crisp at 2× DPR, use Rubik `600`, and are not mirrored on `B`, `L`, `D` faces (a
+   classic UV bug — check by orbiting, temporarily enabling controls in dev only).
+3. Blocking `/fonts/*` renders all glyphs in the fallback face consistently; no texture is drawn with a
+   mix of faces, and no console error appears.
+4. Corners/edges show the featured notch; centres do not.
+5. `renderer.info.memory.textures` is 1 (plus environment/shadow maps) via a temporary dev log,
    removed before commit.
-5. Resize/refresh 10× leaves no WebGL context exhaustion (no "Too many active WebGL contexts").
-6. Build/check/lint pass; island chunk size logged and noted in the commit body if > 300 KB gz.
+6. Resize/refresh 10× leaves no WebGL context exhaustion (no "Too many active WebGL contexts").
+7. Build/check/lint pass; island chunk size logged and noted in the commit body if > 300 KB gz.
 
 **Commit.** `feat(cube): map project stickers with atlas textures and reserved slots`
 
@@ -533,7 +599,8 @@ whole page. `prefers-reduced-motion` and forced-colors checks.
 3. Simulated context loss (devtools "lose context") shows a notice and the list still works; the retry
    button restores the scene once.
 4. Reduced motion: no intro spin, no idle movement, instant state changes; nothing becomes unusable.
-5. Lighthouse mobile: performance ≥ 90, accessibility ≥ 95, best-practices ≥ 95, SEO ≥ 95 on `/`.
+5. Lighthouse mobile: performance ≥ 90, accessibility ≥ 95, best-practices ≥ 95, SEO ≥ 95 and
+   CLS ≤ `0.01` on `/`; the font is still served locally and no third-party request appears.
 6. Keyboard-only walkthrough: skip link → heading → chips → list → open panel → `Esc` → back to list.
 7. Screen-reader pass announces the dialog and the filter count; canvas is not announced as empty
    interactive content (`aria-hidden`).
@@ -595,7 +662,10 @@ removed later, `CubeFallback` must gain a loading state.
 - `src/lib/cube/textures.ts` — atlas resolution/size check; anisotropy cap.
 - `src/components/cube/Sticker.tsx` / `CubieGrid.tsx` — confirm memoisation; shared geometries;
   dispose audit (no leaked materials/textures across HMR or mode toggles).
-- `src/styles/global.css` — transition timings, focus polish, print stylesheet (list only).
+- `src/styles/global.css` — transition timings, focus polish, print stylesheet (list only); confirm the
+  Rubik `@font-face`, preload and `font-display: optional` are unchanged.
+- `public/fonts/` — keep the single Latin variable WOFF2 and the OFL licence; no extra weights or
+  subsets.
 - `README.md`, `docs/*` — update any decision that changed during implementation; add screenshots
   placeholder paths.
 - `public/` — favicon; optional OG image.
@@ -615,11 +685,13 @@ most likely source of a "frozen" cube on low-end devices).
    mobile emulation with 4× CPU throttling.
 3. Ten mode switches (desktop cube ↔ mobile list) leak no WebGL contexts or textures
    (`renderer.info` + devtools memory snapshot).
-4. Lighthouse mobile thresholds from Step 9 still met.
-5. Final full pass: `check`, `lint`, `test`, `build`, `preview` manual checklist across the three
+4. Font: one preloaded WOFF2 request, cached on repeat visits, no font-swap CLS, and no duplicate
+   weight files in `public/fonts/`.
+5. Lighthouse mobile thresholds from Step 9 still met.
+6. Final full pass: `check`, `lint`, `test`, `build`, `preview` manual checklist across the three
    device sizes, keyboard, reduced motion, WebGL disabled.
-6. `docs/` matches the shipped behaviour (no stale claims).
-7. `git log` shows one commit per step, all local, no merge bubbles, no pushes.
+7. `docs/` matches the shipped behaviour (no stale claims).
+8. `git log` shows one commit per step, all local, no merge bubbles, no pushes.
 
 **Commit.** `perf(cube): render on demand and tune 3d scene budget`
 

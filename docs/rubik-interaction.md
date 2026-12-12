@@ -51,6 +51,10 @@ match it; if a decision changes, this file is updated in the same commit.
 - Cell content: face fill from `tokens.stickerPalette[face]`, a two-digit glyph whose ink is
   `tokens.stickerInk[face]`, plus a small gold corner notch on corners/edges for the "featured" cue.
   Glyph ink must meet ≥ 4.5:1 against its fill (`theming-and-design-system.md` §4.5).
+- Glyph typeface: **Rubik 600**. Before the first draw, `await document.fonts.load('600 128px Rubik')`
+  (short timeout); draw `600 128px 'Rubik', system-ui, -apple-system, sans-serif`, centre with
+  `ctx.measureText()`, and use the same stack on timeout so the atlas never mixes faces. The canvas has
+  a fixed CSS size, so a late font cannot shift layout.
 - Reserved cells: `stickerReserved` fill, `borderSubtle` inset border, single secondary-text dot, no glyph.
 - Cached by `category|glyph|edgeType`; at most 54 cells written, one texture upload
   (`texture.needsUpdate = true` once). Never one `CanvasTexture` per sticker.

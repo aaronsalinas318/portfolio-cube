@@ -15,7 +15,7 @@ Source of truth for design and sequencing:
 
 | File                                        | Use it for                                                                                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `docs/theming-and-design-system.md`         | Typed theme contract, **Editorial Obsidian & Gold** tokens, CSS/3D bridge, contrast rules, sticker states, typography       |
+| `docs/theming-and-design-system.md`         | Typed theme contract, **Editorial Obsidian & Gold** tokens, CSS/3D bridge, contrast rules, Rubik typography and loading |
 | `docs/architecture.md`                      | Folder layout, rendering/island strategy, state ownership, performance and a11y budgets                                    |
 | `docs/design-decisions.md`                  | ADRs: why R3F+drei, why TanStack Query is deferred, why the camera orbits instead of turning layers, why 54 half-open slots |
 | `docs/data-model.md`                        | `Project` / `StickerSlot` types, sticker id scheme, dataset conventions, validation rules                                   |
@@ -64,6 +64,22 @@ owns the detail; these are the core semantic tokens (TS → CSS variable):
 - No pure black or pure white, no rainbow category colours, no glow/bloom in v1. A light theme is an
   extension the contract allows, not a v1 deliverable.
 
+### Typography
+
+**Rubik** is the only UI typeface: headings, body copy, labels, buttons, chips, counters and sticker
+glyphs. The shared name with the Rubik's cube is coincidental.
+
+- Stacks are exactly `'Rubik', system-ui, -apple-system, sans-serif` for `--font-display` and
+  `--font-sans`; `--font-mono` is reserved for literal code/technical strings, never labels or counters.
+- Weights: body `400`, labels/buttons/chips/counters `500`, headings/titles/sticker glyphs `600`.
+  Do not use `300`, do not add `700`–`900` without a review. Counters use tabular figures.
+- One self-hosted variable Latin WOFF2 in `public/fonts/` plus its OFL licence, preloaded in
+  `BaseLayout` with `crossorigin`, declared with `font-display: optional`. No Google Fonts CDN, no
+  `@fontsource`, no per-weight files, no italics or non-Latin subsets.
+- The canvas atlas waits for `document.fonts.load('600 128px Rubik')` before drawing glyphs; never bake
+  a fallback face by accident.
+- Do not add a serif display face or a second webfont “for contrast”; hierarchy is weight and size.
+
 ## 4. Hard rules
 
 1. **Everything in English**: UI copy, code identifiers, comments, tests, docs, commit messages.
@@ -100,6 +116,7 @@ Step 1), plus the manual verification criteria written for that step.
   module scope (accept injected `{x, y, time, pointerId, button}` instead of events). Pure colour
   consumers take `ThemeTokens` as an argument instead of importing the active theme.
 - `src/components/**` renders and wires events only. No business rules in components.
+- `public/fonts/` holds the single Rubik variable WOFF2 and the OFL licence; `BaseLayout` preloads it.
 - Components never import `projects.data.ts` directly; they go through `src/lib/projects/index.ts`.
 - Server-rendered content lives in `.astro` / non-island React; the 3D layer is the only
   `client:only="react"` island.
@@ -113,6 +130,9 @@ Step 1), plus the manual verification criteria written for that step.
   custom properties; runtime switching rewrites them and notifies `useTheme()`. Never add a colour
   literal to a component, CSS rule, SVG fill or three.js prop. Pure modules receive tokens, they do not
   read the active theme.
+- **Typography:** Rubik is the only UI typeface, loaded from `public/fonts/` with a preload and
+  `font-display: optional`. No third-party font requests, no runtime font loading in components, and no
+  text drawn to canvas before the font is ready.
 - **Drag must not select.** `OrbitControls` handles the drag; selection is decided by the pure
   classifier in `src/lib/cube/pointer.ts` with **8 px cumulative movement** and **500 ms** limits.
   Drag over a sticker still orbits (no `stopPropagation`). Do not rely on R3F `onClick` for this.
@@ -151,7 +171,8 @@ and an empty shell that builds. The theme is documented in
 `docs/theming-and-design-system.md` but **not implemented yet**: `src/theme/**` does not exist and
 `global.css` still holds placeholder colours. Step 0b
 (`feat(theme): add typed theme system with editorial obsidian and gold palette`) builds the typed theme
-system and CSS bridge, then Step 1 follows. No portfolio features yet.
+system and CSS bridge; Step 0c (`feat(type): add self-hosted Rubik primary typeface`) adds the Rubik
+font, preload and font stacks; Step 1 follows. No portfolio features yet.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.

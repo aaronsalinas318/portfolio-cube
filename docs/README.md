@@ -11,7 +11,7 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 
 | Document                                                             | What it answers                                                                                                                                                   |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [theming-and-design-system.md](./theming-and-design-system.md)       | Typed theme contract, **Editorial Obsidian & Gold** tokens, CSS-variable ↔ 3D bridge, contrast ratios, sticker states and the recipe for adding a palette.         |
+| [theming-and-design-system.md](./theming-and-design-system.md)       | Typed theme contract, **Editorial Obsidian & Gold** tokens, CSS-variable ↔ 3D bridge, contrast ratios, Rubik typography and loading, and the recipe for adding a palette. |
 | [architecture.md](./architecture.md)                                 | Repository layout, Astro islands model, rendering strategy, state ownership, data flow, performance and accessibility strategy.                                   |
 | [design-decisions.md](./design-decisions.md)                         | ADR-style trade-offs: raw Three.js vs `@react-three/fiber`, where TanStack Query earns its place, orbit-only vs layer turns, 54-slot mapping, dependency pinning. |
 | [data-model.md](./data-model.md)                                     | Project type, sticker/slot indexing scheme, dataset conventions, validation rules, how a CMS or API can replace the static file later.                            |
@@ -20,14 +20,18 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 
 ## Current state
 
-- Branch `master`, three local commits: `first commit`, `docs: add design docs, implementation plan and agent brief`,
-  `chore: scaffold astro react app with typescript, eslint and vitest`. Nothing pushed.
+- Branch `master`, four local commits: `first commit`,
+  `docs: add design docs, implementation plan and agent brief`,
+  `chore: scaffold astro react app with typescript, eslint and vitest`, `doc: theme`. Nothing pushed.
 - Astro 7.5.1 + React 19.3.1 scaffold builds; `check`, `lint`, `test` and `build` pass. No portfolio
   features yet.
 - The theme system is **documented but not implemented**: `src/theme/**` does not exist yet and
   `src/styles/global.css` still holds placeholder tokens. Both are replaced by the pending
   `feat(theme)` commit (Step 0b). `design-system.md` is now a pointer; all detail lives in
   [theming-and-design-system.md](./theming-and-design-system.md).
+- **Rubik** is the documented primary typeface but is not installed yet; `public/fonts/**` does not
+  exist and the current CSS uses placeholder stacks. Step 0c adds the self-hosted variable WOFF2,
+  preload, `@font-face` and weight/tabular rules.
 - Node `v26.13.1`, npm `11.20.0`.
 
 ## Stack snapshot (verified against the npm registry on 2026-12-11)

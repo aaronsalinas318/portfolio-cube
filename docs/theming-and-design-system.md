@@ -4,9 +4,10 @@ The portfolio is a dark, editorial surface: obsidian backgrounds, warm cream typ
 for interaction. Colour does two jobs at once: it makes the 54-sticker cube readable, and it keeps the
 page quiet enough for project copy to lead.
 
-This document is the **single source of truth for colour**. Every visible colour in the app, in the DOM
-and in the Three.js scene, is resolved from one typed theme object. There are no colour literals in
-components, CSS rules or mesh props. A palette swap is a data change, not a refactor.
+This document is the **single source of truth for colour and typography**. Every visible colour in the
+app, in the DOM and in the Three.js scene, is resolved from one typed theme object; every piece of text
+uses the Rubik family (§9). There are no colour literals in components, CSS rules or mesh props. A
+palette swap is a data change, not a refactor.
 
 The default theme is **`editorialObsidianGold`**. The product ships dark-only in v1, but the theme
 contract supports any palette (including a light one) without touching rendering code.
@@ -321,10 +322,10 @@ CSS; `useTheme()` consumers re-render with the new tokens. No reload, no duplica
 
 ### What stays in `global.css`
 
-`global.css` owns only non-colour foundations: spacing scale, radii, font stacks, type scale, layout
-primitives, focus-ring geometry, motion reset. It consumes colour exclusively through `var(--color-*)`.
-After Step 0b it contains **zero hexadecimal colour literals**, including the vignette (which is built
-from `--color-bg-surface` and `--color-bg-primary`).
+`global.css` owns only non-colour foundations: the Rubik `@font-face`, font stacks, spacing scale,
+radii, type scale, layout primitives, focus-ring geometry, motion reset. It consumes colour exclusively
+through `var(--color-*)`. After Step 0b it contains **zero hexadecimal colour literals**; the vignette is
+built from `--color-bg-surface` and `--color-bg-primary`.
 
 ---
 
@@ -463,21 +464,132 @@ State precedence: **selected > hovered > filtered out > featured/reserved > defa
 Type and spacing are product foundations, not theme data: a palette swap must not change the reading
 rhythm. They stay in `global.css`.
 
-| Token            | Stack / value                                                                               | Use                                   |
-| ---------------- | ------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `--font-display` | `ui-serif, Georgia, 'Times New Roman', serif`                                               | Page title, panel project title       |
-| `--font-sans`    | `ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif` | Body, labels, controls                |
-| `--font-mono`    | `ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace`             | Tech chips, indices, numeric metadata |
+### 9.1 Rubik is the primary typeface
 
-- Headings: cream, weight 500–600, `letter-spacing: -0.01em`, `text-wrap: balance`.
-- Body: `--color-text-primary` for prose, `--color-text-secondary` for metadata; never crimson for either.
+**Rubik** (Hubert & Fischer, SIL Open Font License 1.1) is the only UI typeface: page headings, body
+copy, panel titles, labels, buttons, chips, counters, metadata and the glyphs drawn on the 3D stickers.
+The name is a coincidence; the typeface has nothing to do with the Rubik's cube concept.
+
+| Token            | Value                                                                           | Use                                                        |
+| ---------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `--font-display` | `'Rubik', system-ui, -apple-system, sans-serif`                                 | `h1`–`h3`, panel titles, project titles                    |
+| `--font-sans`    | `'Rubik', system-ui, -apple-system, sans-serif`                                 | Body, labels, chips, buttons, counters, all remaining copy |
+| `--font-mono`    | `ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace` | Literal code and technical identifiers only                |
+
+- `--font-display` and `--font-sans` intentionally share one family. Hierarchy comes from size, weight
+  and number, not from a second typeface. Do not reintroduce a serif display face.
+- The fallback stack is exactly `'Rubik', system-ui, -apple-system, sans-serif`. Do not append other
+  families or a second webfont.
+- Rubik is a geometric sans with a large x-height. Use `line-height: 1.6` for body, `1.15` for
+  headings and `1.2` for labels/controls; headings use `letter-spacing: -0.01em`, body uses `0`.
+- Load the normal (upright) style only. There is no italic UI copy in v1; adding italics would be a
+  separate asset and review.
+
+### 9.2 Weights
+
+One variable font covers the whole range; the product uses three weights.
+
+| Role                                                                 | Weight |
+| -------------------------------------------------------------------- | ------ |
+| Body, descriptions, summaries, prose                                 | `400`  |
+| Labels, buttons, chips, navigation, metadata, list indices, counters | `500`  |
+| `h1`–`h3`, panel titles, active/selected labels, sticker glyphs      | `600`  |
+| `<strong>` and short emphasis inside prose                           | `600`  |
+
+- Do not use `300`: thin strokes lose contrast on obsidian at small sizes. Do not use `700`–`900` in
+  v1; if a future component needs them, add the weight deliberately and re-check contrast.
+- Counters, years, filter counts and project indices use **Rubik 500 with tabular figures**:
+  `font-variant-numeric: tabular-nums` (plus `font-feature-settings: 'tnum' 1` for older engines).
+  This stops live counts from changing width and jittering an `aria-live` region. Never set counters in
+  the monospace stack.
+- Sticker glyphs in the texture atlas use `600` and the same Rubik family once the font is available
+  (see §9.3 and `rubik-interaction.md` §3).
+
+### 9.3 Loading in Astro without FOUT or CLS
+
+Rubik is **self-hosted**. No Google Fonts request, no third-party preconnect, no `@fontsource`
+dependency.
+
+**Asset**
+
+- `public/fonts/rubik-latin-wght-normal.woff2` — one variable font, `font-weight: 300 900`,
+  `font-style: normal`, Latin subset. One request covers every weight the UI uses.
+- `public/fonts/Rubik-OFL.txt` — the SIL OFL 1.1 licence shipped with the font.
+- Latin subset only, because all copy is English. Include the UI punctuation range (em dash, curly
+  quotes, ellipsis, middle dot) in `unicode-range`; do not ship Latin Extended, Cyrillic or Hebrew
+  subsets. If the asset is replaced, use a new filename and update both references so caches cannot
+  serve the old file.
+
+**`@font-face`** (in `global.css`)
+
+```css
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: optional;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+```
+
+**Preload** (in `BaseLayout.astro`, before the stylesheet links)
+
+```astro
+<link
+  rel="preload"
+  href="/fonts/rubik-latin-wght-normal.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+```
+
+`crossorigin` is required for font preloads even when the file is same-origin; without it the browser
+fetches the font twice and defeats the preload.
+
+**Why `font-display: optional`**
+
+- `swap` guarantees a visible font swap and therefore a FOUT; if fallback metrics differ, it also
+  produces CLS. `block` risks invisible text. `optional` gives the preloaded font a short block window
+  and then keeps the fallback **for that page load** without swapping: no FOUT, no font-swap CLS.
+- Preloading from the same origin means the font is normally ready before first paint, so the common
+  case still shows Rubik. On a very slow first visit the page renders in the fallback stack; it remains
+  readable and stable by design.
+- No metric-matched fallback `@font-face` is needed while `optional` is used. If the product later
+  requires `swap` (for example, Rubik must appear on first paint on slow links), add a local
+  metric-overridden fallback face and verify CLS; see ADR-007.
+- Do not use `@import` for fonts, do not add `preconnect` hints for a self-hosted file, and do not load
+  separate 400/500/600 files.
+
+**Canvas glyphs**
+
+The sticker atlas draws text into a `CanvasTexture`, so it must not bake the fallback face by accident:
+
+1. Before drawing, `await document.fonts.load('600 128px Rubik')` (with a short timeout).
+2. If it resolves, draw with `600 128px 'Rubik', system-ui, -apple-system, sans-serif`.
+3. Position glyphs with `ctx.measureText()` and centred baselines, never fixed pixel offsets.
+4. If loading fails or times out, draw the same stack so the fallback is used consistently; the canvas
+   has a fixed CSS size, so this cannot shift layout.
+
+DOM text needs no JavaScript: the preload plus `@font-face` handle it, so the server-rendered list is
+styled with Rubik and remains readable if the font never arrives.
+
+### 9.4 Scale and spacing
+
+- Headings: cream, weight `600`, `letter-spacing: -0.01em`, `text-wrap: balance`.
+- Body: `--color-text-primary` for prose, `--color-text-secondary` for metadata; never crimson for
+  either. Body text never drops below `400` or below 16 px effective.
 - Scale: `--step-0` 1–1.125 rem, `--step-1` 1.2–1.5 rem, `--step-2` 1.5–2.25 rem, `--step-3`
   2–3.5 rem, all `clamp()`-based.
 - Spacing: 4 px base (`--space-1` … `--space-16`), radii `6 / 12 / 20 px`.
 - Gold appears at most once per component as the primary signal; a card with a gold border must not also
   have a gold title and gold chips.
 
-A future theme may add typography tokens; until then the `Theme` contract is colour + lighting only.
+A future theme may add typography tokens; until then the `Theme` contract is colour + lighting only and
+Rubik is a product foundation.
 
 ---
 
@@ -539,6 +651,15 @@ Manual:
    label.
 5. WebGL: gold accents are visible on all three visible faces, highlights are not clipped, and sticker
    fills match the CSS category chips.
+6. Network: exactly one font request (`rubik-latin-wght-normal.woff2`), served from this origin, with no
+   `fonts.googleapis.com`, `fonts.gstatic.com` or other third-party font request.
+7. Fonts: `document.fonts.check("600 16px Rubik")` is true after load; computed `font-family` starts
+   with `Rubik`; 400/500/600 render without requesting additional weight files.
+8. Loading: Lighthouse mobile CLS ≤ `0.01` (target `0`) with cache disabled and Slow 4G throttling; no
+   visible font swap. Blocking `/fonts/*` leaves the page readable in the fallback stack, with no layout
+   shift and no invisible text.
+9. Counters: a live count can change without shifting surrounding content (tabular figures), and canvas
+   sticker glyphs are drawn in Rubik after `document.fonts.load`, not in the fallback face.
 
 ---
 
@@ -552,3 +673,8 @@ Manual:
 - Import `@/theme` from pure logic; pass tokens as arguments instead.
 - Change a palette value in only one place: the theme file is the only place.
 - Assume a second theme is “just CSS”: 3D materials and lights must read `useTheme()`.
+- Load Rubik from Google Fonts or any CDN, or add `@fontsource`: the font is self-hosted.
+- Ship separate static 400/500/600 files, italic files, or non-Latin subsets for a Latin-only UI.
+- Use the monospace stack for counters, indices, chips or any UI label.
+- Use Rubik 300 for body copy or set `font-display: block`.
+- Add a serif display face or a second webfont “for contrast”; hierarchy is weight and size.
