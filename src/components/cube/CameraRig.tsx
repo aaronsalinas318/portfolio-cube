@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useRef, type ComponentRef } from 'react';
-import { Spherical, TOUCH, Vector3 } from 'three';
+import { PerspectiveCamera, Spherical, TOUCH, Vector3 } from 'three';
 
 export const DEFAULT_CAMERA_POSITION = new Vector3(4.6, 3.92, 6.22);
 const DEFAULT_CAMERA_TARGET = new Vector3(0, 0, 0);
@@ -9,12 +9,20 @@ const RESET_DURATION_SECONDS = 0.5;
 const INTRO_DURATION_SECONDS = 0.9;
 const INTRO_AZIMUTH_OFFSET = 0.35;
 const INTRO_START_DISTANCE = 9.3;
+const PANEL_NUDGE_PX = 210;
+const PANEL_NUDGE_DURATION_SECONDS = 0.2;
 
 interface CameraAnimation {
   kind: 'intro' | 'reset';
   elapsed: number;
   duration: number;
   from: Vector3;
+}
+
+interface ViewOffsetState {
+  factor: number;
+  width: number;
+  height: number;
 }
 
 function easeOutCubic(progress: number): number {
@@ -32,6 +40,7 @@ function getIntroStartPosition(): Vector3 {
 export interface CameraRigProps {
   reducedMotion: boolean;
   resetSignal: number;
+  panelNudge: boolean;
   onOrbitStart: () => void;
   onOrbitEnd: () => void;
 }
@@ -39,14 +48,19 @@ export interface CameraRigProps {
 export default function CameraRig({
   reducedMotion,
   resetSignal,
+  panelNudge,
   onOrbitStart,
   onOrbitEnd,
 }: CameraRigProps) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const camera = useThree((state) => state.camera);
+  const sceneCamera = useThree((state) => state.camera);
+  const camera = sceneCamera instanceof PerspectiveCamera ? sceneCamera : null;
+  const size = useThree((state) => state.size);
   const animationRef = useRef<CameraAnimation | null>(null);
   const hasStartedIntroRef = useRef(false);
   const previousResetSignalRef = useRef(resetSignal);
+  const nudgeFactorRef = useRef(0);
+  const lastViewOffsetRef = useRef<ViewOffsetState>({ factor: -1, width: -1, height: -1 });
 
   useLayoutEffect(() => {
     if (hasStartedIntroRef.current) {
@@ -55,7 +69,7 @@ export default function CameraRig({
     hasStartedIntroRef.current = true;
 
     const controls = controlsRef.current;
-    if (!controls) {
+    if (!controls || !camera) {
       return;
     }
 
@@ -91,7 +105,7 @@ export default function CameraRig({
 
     animationRef.current = null;
     const controls = controlsRef.current;
-    if (!controls) {
+    if (!controls || !camera) {
       return;
     }
 
@@ -109,7 +123,7 @@ export default function CameraRig({
     previousResetSignalRef.current = resetSignal;
 
     const controls = controlsRef.current;
-    if (!controls) {
+    if (!controls || !camera) {
       return;
     }
 
@@ -148,28 +162,59 @@ export default function CameraRig({
   }, [onOrbitEnd]);
 
   useFrame((_, delta) => {
-    const animation = animationRef.current;
     const controls = controlsRef.current;
-    if (!animation || !controls) {
+    const animation = animationRef.current;
+
+    if (animation && controls && camera) {
+      controls.enableDamping = false;
+      animation.elapsed += delta;
+      const progress = Math.min(1, animation.elapsed / animation.duration);
+      const eased = easeOutCubic(progress);
+
+      camera.position.lerpVectors(animation.from, DEFAULT_CAMERA_POSITION, eased);
+      controls.target.copy(DEFAULT_CAMERA_TARGET);
+      controls.update();
+
+      if (progress >= 1) {
+        camera.position.copy(DEFAULT_CAMERA_POSITION);
+        controls.target.copy(DEFAULT_CAMERA_TARGET);
+        controls.update();
+        controls.enableDamping = true;
+        animationRef.current = null;
+      }
+    }
+
+    if (!camera) {
       return;
     }
 
-    controls.enableDamping = false;
-    animation.elapsed += delta;
-    const progress = Math.min(1, animation.elapsed / animation.duration);
-    const eased = easeOutCubic(progress);
+    const nudgeTarget = panelNudge ? 1 : 0;
+    let nextFactor = nudgeFactorRef.current;
 
-    camera.position.lerpVectors(animation.from, DEFAULT_CAMERA_POSITION, eased);
-    controls.target.copy(DEFAULT_CAMERA_TARGET);
-    controls.update();
-
-    if (progress >= 1) {
-      camera.position.copy(DEFAULT_CAMERA_POSITION);
-      controls.target.copy(DEFAULT_CAMERA_TARGET);
-      controls.update();
-      controls.enableDamping = true;
-      animationRef.current = null;
+    if (reducedMotion) {
+      nextFactor = nudgeTarget;
+    } else if (nextFactor < nudgeTarget) {
+      nextFactor = Math.min(nudgeTarget, nextFactor + delta / PANEL_NUDGE_DURATION_SECONDS);
+    } else if (nextFactor > nudgeTarget) {
+      nextFactor = Math.max(nudgeTarget, nextFactor - delta / PANEL_NUDGE_DURATION_SECONDS);
     }
+
+    nudgeFactorRef.current = nextFactor;
+
+    const last = lastViewOffsetRef.current;
+    if (nextFactor === last.factor && size.width === last.width && size.height === last.height) {
+      return;
+    }
+
+    lastViewOffsetRef.current = { factor: nextFactor, width: size.width, height: size.height };
+
+    const shift = PANEL_NUDGE_PX * nextFactor;
+    if (shift < 0.05) {
+      camera.setViewOffset(size.width, size.height, 0, 0, size.width, size.height);
+      return;
+    }
+
+    camera.setViewOffset(size.width, size.height, shift, 0, size.width, size.height);
   });
 
   return (

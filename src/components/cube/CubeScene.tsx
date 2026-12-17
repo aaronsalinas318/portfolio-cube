@@ -14,6 +14,8 @@ export interface CubeSceneProps {
   finePointer: boolean;
   reducedMotion: boolean;
   resetSignal: number;
+  panelNudge: boolean;
+  selectedStickerId: StickerId | null;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
   onStickerPointerDown: StickerPointerDown;
@@ -25,6 +27,8 @@ function CubeScene({
   finePointer,
   reducedMotion,
   resetSignal,
+  panelNudge,
+  selectedStickerId,
   onHoverStart,
   onHoverEnd,
   onStickerPointerDown,
@@ -80,6 +84,7 @@ function CubeScene({
       <CameraRig
         reducedMotion={reducedMotion}
         resetSignal={resetSignal}
+        panelNudge={panelNudge}
         onOrbitStart={onOrbitStart}
         onOrbitEnd={onOrbitEnd}
       />
@@ -90,6 +95,7 @@ function CubeScene({
         themeId={theme.id}
         finePointer={finePointer}
         reducedMotion={reducedMotion}
+        selectedStickerId={selectedStickerId}
         onHoverStart={onHoverStart}
         onHoverEnd={onHoverEnd}
         onPointerDown={onStickerPointerDown}

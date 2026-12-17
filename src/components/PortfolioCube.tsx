@@ -8,26 +8,35 @@ import {
   useState,
   useSyncExternalStore,
   type ErrorInfo,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { ACESFilmicToneMapping, getConsoleFunction, setConsoleFunction } from 'three';
 
+import { PROJECT_SELECT_EVENT } from '@/lib/events';
 import { createGestureTracker, type PointerSample } from '@/lib/cube/pointer';
 import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/motion';
 import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
-import { getSlots } from '@/lib/projects';
+import { getProjectBySlug, getSlots } from '@/lib/projects';
 import type { StickerId } from '@/lib/projects/types';
+import {
+  onUrlChange,
+  readProjectSlug,
+  readProjectUrlState,
+  writeProjectSlug,
+} from '@/lib/url-state';
 import { supportsWebGL } from '@/lib/webgl';
 import { ThemeProvider } from '@/theme';
 
 import CubeFallback from './CubeFallback';
+import ProjectDetailPanel from './ProjectDetailPanel';
 import ProjectTooltip, { type TooltipAnchor } from './ProjectTooltip';
 import CubeScene from './cube/CubeScene';
 import type { StickerHoverStart, StickerPointerDown } from './cube/Sticker';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
+const DOCKED_PANEL_QUERY = '(min-width: 1024px)';
 
 /**
  * Pinned @react-three/fiber 9.8.2 still instantiates THREE.Clock, which three
@@ -62,6 +71,10 @@ function subscribeToDesktopChange(onStoreChange: () => void): () => void {
   return subscribeToMediaQuery(DESKTOP_QUERY, onStoreChange);
 }
 
+function subscribeToDockedPanelChange(onStoreChange: () => void): () => void {
+  return subscribeToMediaQuery(DOCKED_PANEL_QUERY, onStoreChange);
+}
+
 function subscribeToFinePointerChange(onStoreChange: () => void): () => void {
   return subscribeToMediaQuery(FINE_POINTER_QUERY, onStoreChange);
 }
@@ -75,6 +88,14 @@ function getIsDesktop(): boolean {
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia(DESKTOP_QUERY).matches
+  );
+}
+
+function getIsDockedPanel(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(DOCKED_PANEL_QUERY).matches
   );
 }
 
@@ -102,6 +123,10 @@ function toPointerSample(event: PointerEventLike): PointerSample {
 
 function useIsDesktop(): boolean {
   return useSyncExternalStore(subscribeToDesktopChange, getIsDesktop, getFalseOnServer);
+}
+
+function useIsDockedPanel(): boolean {
+  return useSyncExternalStore(subscribeToDockedPanelChange, getIsDockedPanel, getFalseOnServer);
 }
 
 function useFinePointer(): boolean {
@@ -149,6 +174,7 @@ class CubeErrorBoundary extends Component<CubeErrorBoundaryProps, CubeErrorBound
 export default function PortfolioCube() {
   installThreeClockWarningFilter();
   const isDesktop = useIsDesktop();
+  const isDockedPanel = useIsDockedPanel();
   const finePointer = useFinePointer();
   const reducedMotion = useReducedMotion();
   const webglAvailable = isDesktop && supportsWebGL();
@@ -156,7 +182,7 @@ export default function PortfolioCube() {
 
   const slots = getSlots();
   const [hoveredStickerId, setHoveredStickerId] = useState<StickerId | null>(null);
-  const [selectedStickerId, setSelectedStickerId] = useState<StickerId | null>(null);
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(() => readProjectSlug());
   const [orbiting, setOrbiting] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [tracker] = useState(() => createGestureTracker());
@@ -167,6 +193,14 @@ export default function PortfolioCube() {
   const tooltipAnchorRef = useRef<TooltipAnchor>({ x: 0, y: 0 });
   const pendingStickerRef = useRef<StickerId | null>(null);
   const gestureTargetRef = useRef<StickerId | null>(null);
+  const selectedSlugRef = useRef<string | null>(selectedSlug);
+  const previousSelectedSlugRef = useRef<string | null>(selectedSlug);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const pointerDownTriggerRef = useRef<HTMLElement | null>(null);
+
+  const selectedProject = selectedSlug === null ? null : getProjectBySlug(selectedSlug);
+  const selectedStickerId = selectedProject?.slot ?? null;
+  const panelNudge = selectedProject !== null && isDockedPanel;
 
   const handleHoverStart = useCallback<StickerHoverStart>((slot, clientX, clientY, resetHover) => {
     activeHoverResetRef.current = resetHover;
@@ -191,10 +225,35 @@ export default function PortfolioCube() {
     setHoveredStickerId(null);
   }, []);
 
-  const selectSticker = useCallback((stickerId: StickerId) => {
-    // Step 6 proves the click path locally; Step 7 derives selection from the URL.
-    setSelectedStickerId(stickerId);
+  const applyUrlSelection = useCallback(() => {
+    const state = readProjectUrlState();
+    if (state.invalid) {
+      writeProjectSlug(null);
+    }
+    selectedSlugRef.current = state.slug;
+    setSelectedSlug(state.slug);
   }, []);
+
+  const selectProject = useCallback((slug: string | null, trigger?: HTMLElement | null) => {
+    const wasOpen = selectedSlugRef.current !== null;
+    if (slug !== null && !wasOpen) {
+      triggerRef.current = trigger ?? null;
+    }
+    selectedSlugRef.current = slug;
+    writeProjectSlug(slug);
+    setSelectedSlug(slug);
+  }, []);
+
+  const handleClosePanel = useCallback(() => {
+    selectProject(null);
+  }, [selectProject]);
+
+  const handlePanelNavigate = useCallback(
+    (slug: string) => {
+      selectProject(slug);
+    },
+    [selectProject],
+  );
 
   const handleStickerPointerDown = useCallback<StickerPointerDown>(
     (stickerId, sample) => {
@@ -208,6 +267,8 @@ export default function PortfolioCube() {
 
   const handleSurfacePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
+      pointerDownTriggerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       clearHover();
       stageRef.current?.focus({ preventScroll: true });
 
@@ -241,7 +302,7 @@ export default function PortfolioCube() {
   }, []);
 
   const handleStageKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
       if (event.key !== 'r' && event.key !== 'R') {
         return;
       }
@@ -253,6 +314,90 @@ export default function PortfolioCube() {
     },
     [handleResetView],
   );
+
+  useEffect(() => {
+    const initialState = readProjectUrlState();
+    if (initialState.invalid) {
+      writeProjectSlug(null);
+    }
+    return onUrlChange(applyUrlSelection);
+  }, [applyUrlSelection]);
+
+  useEffect(() => {
+    const handleSelectProject = (event: Event): void => {
+      if (!(event instanceof CustomEvent)) {
+        return;
+      }
+
+      const detail = event.detail as { slug?: unknown; trigger?: unknown } | null;
+      if (!detail || typeof detail.slug !== 'string') {
+        return;
+      }
+
+      const project = getProjectBySlug(detail.slug);
+      if (!project) {
+        return;
+      }
+
+      event.preventDefault();
+      const trigger = detail.trigger instanceof HTMLElement ? detail.trigger : null;
+      selectProject(project.slug, trigger);
+    };
+
+    window.addEventListener(PROJECT_SELECT_EVENT, handleSelectProject);
+    return () => window.removeEventListener(PROJECT_SELECT_EVENT, handleSelectProject);
+  }, [selectProject]);
+
+  useEffect(() => {
+    if (selectedSlug === null) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      event.preventDefault();
+      selectProject(null);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectProject, selectedSlug]);
+
+  useEffect(() => {
+    if (selectedProject === null || isDockedPanel) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isDockedPanel, selectedProject]);
+
+  useEffect(() => {
+    const previous = previousSelectedSlugRef.current;
+    previousSelectedSlugRef.current = selectedSlug;
+
+    if (previous === null || selectedSlug !== null) {
+      return;
+    }
+
+    const trigger = triggerRef.current;
+    triggerRef.current = null;
+    if (trigger?.isConnected) {
+      trigger.focus({ preventScroll: true });
+      return;
+    }
+
+    const cards = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('a.project-card[data-project-slug]'),
+    );
+    const fallback = cards.find((card) => card.dataset.projectSlug === previous);
+    fallback?.focus({ preventScroll: true });
+  }, [selectedSlug]);
 
   useEffect(() => {
     const canvas = canvasWrapperRef.current?.querySelector('canvas');
@@ -274,23 +419,38 @@ export default function PortfolioCube() {
     const handlePointerUp = (event: PointerEvent): void => {
       const result = tracker.up(toPointerSample(event));
       const target = gestureTargetRef.current;
-      if (!tracker.isTracking()) {
-        gestureTargetRef.current = null;
+      const trigger = pointerDownTriggerRef.current;
+      gestureTargetRef.current = null;
+      pointerDownTriggerRef.current = null;
+
+      if (result !== 'tap') {
+        return;
       }
-      if (result === 'tap' && target !== null) {
-        selectSticker(target);
+
+      if (target !== null) {
+        const slot = slots.find((candidate) => candidate.id === target);
+        if (slot?.project) {
+          selectProject(slot.project.slug, trigger);
+        }
+        return;
+      }
+
+      if (selectedSlugRef.current !== null) {
+        selectProject(null);
       }
     };
 
     const handlePointerCancel = (event: PointerEvent): void => {
       tracker.cancel(event.pointerId);
       gestureTargetRef.current = null;
+      pointerDownTriggerRef.current = null;
     };
 
     const handleWindowBlur = (): void => {
       tracker.cancel();
       gestureTargetRef.current = null;
       pendingStickerRef.current = null;
+      pointerDownTriggerRef.current = null;
       clearHover();
     };
 
@@ -306,9 +466,10 @@ export default function PortfolioCube() {
       tracker.cancel();
       gestureTargetRef.current = null;
       pendingStickerRef.current = null;
+      pointerDownTriggerRef.current = null;
       clearHover();
     };
-  }, [clearHover, selectSticker, showCanvas, tracker]);
+  }, [clearHover, selectProject, showCanvas, slots, tracker]);
 
   const hoveredSlot =
     hoveredStickerId === null ? null : (slots.find((slot) => slot.id === hoveredStickerId) ?? null);
@@ -357,6 +518,8 @@ export default function PortfolioCube() {
                       finePointer={finePointer}
                       reducedMotion={reducedMotion}
                       resetSignal={resetSignal}
+                      panelNudge={panelNudge}
+                      selectedStickerId={selectedStickerId}
                       onHoverStart={handleHoverStart}
                       onHoverEnd={handleHoverEnd}
                       onStickerPointerDown={handleStickerPointerDown}
@@ -375,6 +538,13 @@ export default function PortfolioCube() {
             </Suspense>
           </CubeErrorBoundary>
         )}
+        {selectedProject ? (
+          <ProjectDetailPanel
+            project={selectedProject}
+            onClose={handleClosePanel}
+            onNavigate={handlePanelNavigate}
+          />
+        ) : null}
       </div>
     </ThemeProvider>
   );

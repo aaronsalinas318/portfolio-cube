@@ -40,6 +40,7 @@ interface CubieGridProps {
   themeId: string;
   finePointer: boolean;
   reducedMotion: boolean;
+  selectedStickerId: StickerId | null;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
   onPointerDown: StickerPointerDown;
@@ -51,6 +52,7 @@ export default function CubieGrid({
   themeId,
   finePointer,
   reducedMotion,
+  selectedStickerId,
   onHoverStart,
   onHoverEnd,
   onPointerDown,
@@ -112,6 +114,7 @@ export default function CubieGrid({
                 tokens={tokens}
                 finePointer={finePointer}
                 reducedMotion={reducedMotion}
+                selected={slot.id === selectedStickerId}
                 onHoverStart={onHoverStart}
                 onHoverEnd={onHoverEnd}
                 onPointerDown={onPointerDown}

@@ -41,6 +41,7 @@ export default function ProjectList() {
                   <a
                     className="project-card"
                     href={`/?project=${project.slug}`}
+                    data-project-slug={project.slug}
                     data-category={project.category}
                   >
                     <span className="project-card__top">

@@ -1,6 +1,13 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { MeshStandardMaterial, PlaneGeometry, Vector4, type Mesh } from 'three';
+import {
+  MeshStandardMaterial,
+  PlaneGeometry,
+  Quaternion,
+  Vector3,
+  Vector4,
+  type Mesh,
+} from 'three';
 
 import { STICKER_SIZE, type QuaternionTuple, type Vec3 } from '@/lib/cube/geometry';
 import type { PointerSample } from '@/lib/cube/pointer';
@@ -10,7 +17,9 @@ import type { ThemeTokens } from '@/theme/types';
 
 const MAX_EMISSIVE_INTENSITY = 0.3;
 const HOVER_DURATION_SECONDS = 0.12;
+const SELECTED_DURATION_SECONDS = 0.16;
 const HOVER_SCALE = 1.035;
+const SELECTED_PUSH_OUT = 0.03;
 
 const stickerGeometry = new PlaneGeometry(STICKER_SIZE, STICKER_SIZE);
 
@@ -32,6 +41,7 @@ interface StickerProps {
   tokens: ThemeTokens;
   finePointer: boolean;
   reducedMotion: boolean;
+  selected: boolean;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
   onPointerDown: StickerPointerDown;
@@ -46,6 +56,7 @@ function StickerMesh({
   tokens,
   finePointer,
   reducedMotion,
+  selected,
   onHoverStart,
   onHoverEnd,
   onPointerDown,
@@ -53,7 +64,21 @@ function StickerMesh({
   const meshRef = useRef<Mesh>(null);
   const hoveredRef = useRef(false);
   const hoverFactorRef = useRef(0);
+  const selectedFactorRef = useRef(selected ? 1 : 0);
   const lastReducedMotionRef = useRef<boolean | null>(null);
+
+  const basePosition = useMemo(
+    () => new Vector3(position[0], position[1], position[2]),
+    [position],
+  );
+
+  const pushDirection = useMemo(
+    () =>
+      new Vector3(0, 0, 1)
+        .applyQuaternion(new Quaternion(quaternion[0], quaternion[1], quaternion[2], quaternion[3]))
+        .normalize(),
+    [quaternion],
+  );
 
   const baseEmissiveIntensity = useMemo(() => {
     const intensity = slot.project
@@ -65,6 +90,10 @@ function StickerMesh({
   }, [slot.edgeType, slot.project, tokens.stickerEmissive]);
 
   const hoveredEmissiveIntensity = Math.min(MAX_EMISSIVE_INTENSITY, tokens.stickerEmissive.hovered);
+  const selectedEmissiveIntensity = Math.min(
+    MAX_EMISSIVE_INTENSITY,
+    tokens.stickerEmissive.selected,
+  );
 
   const material = useMemo(() => {
     const uv = atlas.uvFor(stickerIndex);
@@ -99,37 +128,76 @@ function StickerMesh({
     return stickerMaterial;
   }, [atlas, baseEmissiveIntensity, stickerIndex, tokens]);
 
-  useEffect(() => () => material.dispose(), [material]);
+  useEffect(
+    () => () => {
+      material.dispose();
+    },
+    [material],
+  );
+
+  useEffect(() => {
+    material.emissive.set(selected ? tokens.stickerSelectedRim : tokens.stickerHoverRim);
+  }, [material, selected, tokens.stickerHoverRim, tokens.stickerSelectedRim]);
 
   useFrame((_, delta) => {
     const mesh = meshRef.current;
-    if (!mesh || !finePointer) {
+    if (!mesh) {
       return;
     }
 
-    const target = hoveredRef.current ? 1 : 0;
-    let nextFactor = hoverFactorRef.current;
+    const selectedTarget = selected ? 1 : 0;
+    const hoverTarget = hoveredRef.current && !selected ? 1 : 0;
+
+    let nextSelected = selectedFactorRef.current;
+    let nextHover = hoverFactorRef.current;
+
     if (reducedMotion) {
-      nextFactor = target;
-    } else if (nextFactor < target) {
-      nextFactor = Math.min(target, nextFactor + delta / HOVER_DURATION_SECONDS);
-    } else if (nextFactor > target) {
-      nextFactor = Math.max(target, nextFactor - delta / HOVER_DURATION_SECONDS);
+      nextSelected = selectedTarget;
+      nextHover = hoverTarget;
+    } else {
+      if (nextSelected < selectedTarget) {
+        nextSelected = Math.min(selectedTarget, nextSelected + delta / SELECTED_DURATION_SECONDS);
+      } else if (nextSelected > selectedTarget) {
+        nextSelected = Math.max(selectedTarget, nextSelected - delta / SELECTED_DURATION_SECONDS);
+      }
+
+      if (nextHover < hoverTarget) {
+        nextHover = Math.min(hoverTarget, nextHover + delta / HOVER_DURATION_SECONDS);
+      } else if (nextHover > hoverTarget) {
+        nextHover = Math.max(hoverTarget, nextHover - delta / HOVER_DURATION_SECONDS);
+      }
     }
 
-    if (nextFactor === hoverFactorRef.current && lastReducedMotionRef.current === reducedMotion) {
+    if (
+      nextSelected === selectedFactorRef.current &&
+      nextHover === hoverFactorRef.current &&
+      lastReducedMotionRef.current === reducedMotion
+    ) {
       return;
     }
-    hoverFactorRef.current = nextFactor;
+
+    selectedFactorRef.current = nextSelected;
+    hoverFactorRef.current = nextHover;
     lastReducedMotionRef.current = reducedMotion;
 
-    const base = hoveredRef.current ? hoveredEmissiveIntensity : baseEmissiveIntensity;
+    const targetIntensity = selected
+      ? selectedEmissiveIntensity
+      : hoveredRef.current
+        ? hoveredEmissiveIntensity
+        : baseEmissiveIntensity;
     const intensity = reducedMotion
-      ? base
-      : baseEmissiveIntensity + (hoveredEmissiveIntensity - baseEmissiveIntensity) * nextFactor;
+      ? targetIntensity
+      : baseEmissiveIntensity +
+        (selectedEmissiveIntensity - baseEmissiveIntensity) * nextSelected +
+        (hoveredEmissiveIntensity - baseEmissiveIntensity) * nextHover * (1 - nextSelected);
+
     const frameMaterial = mesh.material as MeshStandardMaterial;
     frameMaterial.emissiveIntensity = Math.min(MAX_EMISSIVE_INTENSITY, intensity);
-    mesh.scale.setScalar(reducedMotion ? 1 : 1 + (HOVER_SCALE - 1) * nextFactor);
+    mesh.scale.setScalar(reducedMotion ? 1 : 1 + (HOVER_SCALE - 1) * nextHover);
+    mesh.position.copy(basePosition);
+    if (!reducedMotion) {
+      mesh.position.addScaledVector(pushDirection, SELECTED_PUSH_OUT * nextSelected);
+    }
   });
 
   const resetHover = useCallback(() => {

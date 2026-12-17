@@ -180,10 +180,14 @@ per-frame emissive/scale lerp, pointer cursor management, an aria-hidden viewpor
 tooltip and cleanup on pointer-down/canvas-leave/window-blur; reduced motion snaps the highlight
 without scale, and touch receives no hover handlers. Step 6 adds constrained orbit controls with
 damping, pinch dolly, a 500 ms reset view control (`R` when the stage is focused), a 900 ms intro
-settle disabled under reduced motion, a pure unit-tested gesture tracker (8 px cumulative threshold,
-500 ms tap cap, multi-touch cancellation, primary button only), and local-only sticker tap selection
-with grabbing cursor feedback. Step 7 (selection state, detail panel and URL deep links) follows; taps
-do not yet open a panel or write `?project=`.
+settle disabled under reduced motion, and a pure unit-tested gesture tracker (8 px cumulative
+threshold, 500 ms tap cap, multi-touch cancellation, primary button only). Step 7 adds URL-derived
+selection via `?project=<slug>` (`history.replaceState` + `popstate`, unknown-slug normalisation),
+an accessible labelled detail panel (docked aside ≥ 1024 px with camera offset lerp, bottom sheet
+below with internal scrolling and body scroll lock, prev/next dataset navigation, links), selected
+sticker emissive/lerp/push-out states, list row `aria-current="true"` with scroll-into-view, focus
+capture and restoration, and `Esc`/close-button/empty-space/popstate closing. Step 8 (filtering) or
+Step 9 (mobile opt-in 3D) follows.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.

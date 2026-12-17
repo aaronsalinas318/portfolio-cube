@@ -480,7 +480,8 @@ Manual:
   links, bottom-sheet/docked layout, `aria-live` no; `role="dialog"`, `aria-modal="false"`.
 - `src/components/PortfolioCube.tsx` — derive selection from URL, push to stickers, panel mount,
   close handlers, camera nudge when the panel is docked.
-- `src/components/cube/Sticker.tsx` — selected visual state (emissive 0.85, push-out 0.03).
+- `src/components/cube/Sticker.tsx` — selected visual state (emissive 0.26 capped by the theme
+  contract, push-out 0.03).
 - `src/components/ProjectList.tsx` — mark the matching row `aria-current="true"` and scroll it into
   view when the cube selects.
 - `src/lib/projects/slots.ts` — `getAdjacentProjects` used by the panel (added Step 1, first used here).
@@ -493,10 +494,9 @@ Unknown slug → no panel, URL cleaned.
 selecting another sticker swaps in place without remounting the panel. Reduced motion: instant states.
 
 **Mobile / fallback.** Panel becomes a bottom sheet ≤ 55dvh with internal scrolling and a close
-button; the cube viewport stays visible above it. On mobile, list links must also open the sheet after
-hydration even though the cube island is not mounted (panel state lives in the island; if the island
-is not mounted, Step 9's opt-in path handles it — until then, verify on desktop and note the
-limitation).
+button; the cube viewport stays visible above it. The cube island is mounted on mobile as a fallback
+in this step, so list links open the sheet through the same hydration path; Step 9 later gates the
+canvas behind the explicit "View as 3D cube" opt-in.
 
 **Verification criteria**
 
