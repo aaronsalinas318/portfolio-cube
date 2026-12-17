@@ -26,6 +26,24 @@ export const CATEGORY_FACE: Readonly<Record<ProjectCategory, CubeFace>> = {
   experiment: 'B',
 };
 
+export const CATEGORY_LABELS: Readonly<Record<ProjectCategory, string>> = {
+  web: 'Web',
+  'open-source': 'Open source',
+  'three-d': '3D / graphics',
+  tooling: 'Tooling',
+  design: 'Design',
+  experiment: 'Experiment',
+};
+
+export const CATEGORY_DISPLAY_ORDER: readonly ProjectCategory[] = [
+  'web',
+  'open-source',
+  'three-d',
+  'tooling',
+  'design',
+  'experiment',
+];
+
 export interface Project {
   /** Stable, URL-safe. Used as ?project= value and as the sticker slot reference. */
   slug: string;

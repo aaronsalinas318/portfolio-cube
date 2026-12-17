@@ -20,14 +20,17 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 
 ## Current state
 
-- Branch `master`, eight local commits: `first commit`,
+- Branch `master`, nine local commits: `first commit`,
   `docs: add design docs, implementation plan and agent brief`,
   `chore: scaffold astro react app with typescript, eslint and vitest`, `doc: theme`,
   `docs: Rubiks font`, `feat(theme): add typed theme system with editorial obsidian and gold palette`,
-  `feat(type): add self-hosted Rubik primary typeface`, and
-  `feat(data): model portfolio projects and map them to cube sticker slots`. Nothing pushed.
-- Astro 7.5.1 + React 19.3.1 scaffold builds; `check`, `lint`, `test` and `build` pass. No UI
-  features yet.
+  `feat(type): add self-hosted Rubik primary typeface`,
+  `feat(data): model portfolio projects and map them to cube sticker slots`, and
+  `feat(portfolio): render server-rendered accessible project list`. Nothing pushed.
+- Astro 7.5.1 + React 19.3.1 builds; `check`, `lint`, `test` and `build` pass.
+- The static shell renders the hero, static filter chips, reserved 3D view container and the complete
+  server-rendered project list grouped by category, with real `/?project=<slug>` links and no client
+  scripts. The 3D cube island is not mounted yet.
 - The typed theme system lives in `src/theme/**` with the Editorial Obsidian & Gold preset, SSR CSS
   bridge, runtime store/provider and tests; `global.css` consumes CSS variables only.
 - **Rubik** is self-hosted from `public/fonts/rubik-latin-wght-normal.woff2` with its OFL licence,

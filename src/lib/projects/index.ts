@@ -51,7 +51,9 @@ export function assertValidDataset(): void {
 
 export { buildSlots, validateDataset } from './slots';
 export {
+  CATEGORY_DISPLAY_ORDER,
   CATEGORY_FACE,
+  CATEGORY_LABELS,
   CUBE_FACES,
   PROJECT_CATEGORIES,
   type CubeFace,

@@ -1,15 +1,47 @@
 ---
+import FilterBar from '@/components/FilterBar.astro';
+import ProjectList from '@/components/ProjectList';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getProjects } from '@/lib/projects';
+
+const projects = getProjects();
+const categoryCount = new Set(projects.map((project) => project.category)).size;
 ---
 
 <BaseLayout
   title="Portfolio Cube"
   description="An interactive portfolio of projects arranged on a 3D Rubik's cube."
 >
-  <section class="shell">
-    <h1>Portfolio Cube</h1>
-    <p class="shell__note">
-      The 3D cube and the project list are assembled in the following steps.
-    </p>
-  </section>
+  <div class="shell">
+    <header class="hero">
+      <p class="hero__kicker">Selected work</p>
+      <h1>Portfolio Cube</h1>
+      <p class="hero__lead">
+        Projects across web, open source, 3D graphics, tooling, design and experiments. The full
+        list is readable, linkable and works without JavaScript.
+      </p>
+      <p class="hero__meta tabular-nums">
+        {projects.length} projects · {categoryCount} categories
+      </p>
+    </header>
+
+    <section class="projects" aria-labelledby="projects-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="projects-heading">All projects</h2>
+          <p class="section-note">Browse by discipline or technology.</p>
+        </div>
+      </div>
+
+      <FilterBar />
+
+      <div class="cube-view">
+        <p class="cube-view__label">3D view</p>
+        <p class="cube-view__note">The interactive cube will appear here on larger screens.</p>
+        <div id="cube-root" class="cube-root"></div>
+      </div>
+
+      <ProjectList />
+    </section>
+  </div>
 </BaseLayout>
