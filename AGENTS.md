@@ -166,7 +166,7 @@ sequence is the review artefact.
 
 ## 9. Current status
 
-Steps 0, 0b, 0c, 1, 2, 3, 4 and 5 complete: Astro + React + TypeScript scaffold with pinned
+Steps 0, 0b, 0c, 1, 2, 3, 4, 5 and 6 complete: Astro + React + TypeScript scaffold with pinned
 dependencies, ESLint/Prettier/Vitest, the typed theme system (`src/theme/**`) with the Editorial
 Obsidian & Gold preset, SSR CSS-variable bridge, runtime store/provider, and `global.css` consuming
 CSS variables with no hex literals, the self-hosted Rubik variable font, preload, `@font-face` and
@@ -178,8 +178,12 @@ fills/inks, corner/edge featured ring/notch, reserved dots), theme lighting, con
 probe, error boundary and responsive fallbacks. Step 5 adds fine-pointer-only sticker hover with
 per-frame emissive/scale lerp, pointer cursor management, an aria-hidden viewport-clamped project
 tooltip and cleanup on pointer-down/canvas-leave/window-blur; reduced motion snaps the highlight
-without scale, and touch receives no hover handlers. Step 6 (orbit camera and drag-vs-click
-discrimination) follows; no orbit controls or project selection yet.
+without scale, and touch receives no hover handlers. Step 6 adds constrained orbit controls with
+damping, pinch dolly, a 500 ms reset view control (`R` when the stage is focused), a 900 ms intro
+settle disabled under reduced motion, a pure unit-tested gesture tracker (8 px cumulative threshold,
+500 ms tap cap, multi-touch cancellation, primary button only), and local-only sticker tap selection
+with grabbing cursor feedback. Step 7 (selection state, detail panel and URL deep links) follows; taps
+do not yet open a panel or write `?project=`.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.

@@ -8,10 +8,13 @@ import {
   useState,
   useSyncExternalStore,
   type ErrorInfo,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { ACESFilmicToneMapping, getConsoleFunction, setConsoleFunction } from 'three';
 
+import { createGestureTracker, type PointerSample } from '@/lib/cube/pointer';
 import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/motion';
 import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
 import { getSlots } from '@/lib/projects';
@@ -22,7 +25,7 @@ import { ThemeProvider } from '@/theme';
 import CubeFallback from './CubeFallback';
 import ProjectTooltip, { type TooltipAnchor } from './ProjectTooltip';
 import CubeScene from './cube/CubeScene';
-import type { StickerHoverStart } from './cube/Sticker';
+import type { StickerHoverStart, StickerPointerDown } from './cube/Sticker';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
 
@@ -77,6 +80,24 @@ function getIsDesktop(): boolean {
 
 function getFalseOnServer(): boolean {
   return false;
+}
+
+interface PointerEventLike {
+  clientX: number;
+  clientY: number;
+  timeStamp: number;
+  pointerId: number;
+  button: number;
+}
+
+function toPointerSample(event: PointerEventLike): PointerSample {
+  return {
+    x: event.clientX,
+    y: event.clientY,
+    time: event.timeStamp,
+    pointerId: event.pointerId,
+    button: event.button,
+  };
 }
 
 function useIsDesktop(): boolean {
@@ -135,10 +156,17 @@ export default function PortfolioCube() {
 
   const slots = getSlots();
   const [hoveredStickerId, setHoveredStickerId] = useState<StickerId | null>(null);
+  const [selectedStickerId, setSelectedStickerId] = useState<StickerId | null>(null);
+  const [orbiting, setOrbiting] = useState(false);
+  const [resetSignal, setResetSignal] = useState(0);
+  const [tracker] = useState(() => createGestureTracker());
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const hoveredIdRef = useRef<StickerId | null>(null);
   const activeHoverResetRef = useRef<(() => void) | null>(null);
   const tooltipAnchorRef = useRef<TooltipAnchor>({ x: 0, y: 0 });
+  const pendingStickerRef = useRef<StickerId | null>(null);
+  const gestureTargetRef = useRef<StickerId | null>(null);
 
   const handleHoverStart = useCallback<StickerHoverStart>((slot, clientX, clientY, resetHover) => {
     activeHoverResetRef.current = resetHover;
@@ -163,25 +191,124 @@ export default function PortfolioCube() {
     setHoveredStickerId(null);
   }, []);
 
+  const selectSticker = useCallback((stickerId: StickerId) => {
+    // Step 6 proves the click path locally; Step 7 derives selection from the URL.
+    setSelectedStickerId(stickerId);
+  }, []);
+
+  const handleStickerPointerDown = useCallback<StickerPointerDown>(
+    (stickerId, sample) => {
+      tracker.down(sample);
+      if (tracker.isTracking()) {
+        pendingStickerRef.current = stickerId;
+      }
+    },
+    [tracker],
+  );
+
+  const handleSurfacePointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      clearHover();
+      stageRef.current?.focus({ preventScroll: true });
+
+      const sample = toPointerSample(event);
+      const target = pendingStickerRef.current;
+      pendingStickerRef.current = null;
+      tracker.down(sample);
+
+      if (!tracker.isTracking()) {
+        gestureTargetRef.current = null;
+        return;
+      }
+
+      if (sample.button === 0) {
+        gestureTargetRef.current = target;
+      }
+    },
+    [clearHover, tracker],
+  );
+
+  const handleOrbitStart = useCallback(() => {
+    setOrbiting(true);
+  }, []);
+
+  const handleOrbitEnd = useCallback(() => {
+    setOrbiting(false);
+  }, []);
+
+  const handleResetView = useCallback(() => {
+    setResetSignal((count) => count + 1);
+  }, []);
+
+  const handleStageKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'r' && event.key !== 'R') {
+        return;
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+      }
+      event.preventDefault();
+      handleResetView();
+    },
+    [handleResetView],
+  );
+
   useEffect(() => {
     const canvas = canvasWrapperRef.current?.querySelector('canvas');
     if (canvas) {
-      canvas.style.cursor = hoveredStickerId ? 'pointer' : '';
+      const cursor = orbiting ? 'grabbing' : hoveredStickerId ? 'pointer' : 'default';
+      canvas.style.cursor = cursor;
     }
-  }, [hoveredStickerId]);
+  }, [hoveredStickerId, orbiting]);
 
   useEffect(() => {
     if (!showCanvas) {
       return;
     }
 
-    const handleWindowBlur = (): void => clearHover();
-    window.addEventListener('blur', handleWindowBlur);
-    return () => {
-      window.removeEventListener('blur', handleWindowBlur);
+    const handlePointerMove = (event: PointerEvent): void => {
+      tracker.move(toPointerSample(event));
+    };
+
+    const handlePointerUp = (event: PointerEvent): void => {
+      const result = tracker.up(toPointerSample(event));
+      const target = gestureTargetRef.current;
+      if (!tracker.isTracking()) {
+        gestureTargetRef.current = null;
+      }
+      if (result === 'tap' && target !== null) {
+        selectSticker(target);
+      }
+    };
+
+    const handlePointerCancel = (event: PointerEvent): void => {
+      tracker.cancel(event.pointerId);
+      gestureTargetRef.current = null;
+    };
+
+    const handleWindowBlur = (): void => {
+      tracker.cancel();
+      gestureTargetRef.current = null;
+      pendingStickerRef.current = null;
       clearHover();
     };
-  }, [clearHover, showCanvas]);
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('blur', handleWindowBlur);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
+      window.removeEventListener('blur', handleWindowBlur);
+      tracker.cancel();
+      gestureTargetRef.current = null;
+      pendingStickerRef.current = null;
+      clearHover();
+    };
+  }, [clearHover, selectSticker, showCanvas, tracker]);
 
   const hoveredSlot =
     hoveredStickerId === null ? null : (slots.find((slot) => slot.id === hoveredStickerId) ?? null);
@@ -204,28 +331,43 @@ export default function PortfolioCube() {
               }
             >
               <div
-                className="cube-canvas"
-                aria-hidden="true"
-                ref={canvasWrapperRef}
-                onPointerDown={clearHover}
-                onPointerLeave={clearHover}
+                className="cube-stage"
+                ref={stageRef}
+                tabIndex={-1}
+                onKeyDown={handleStageKeyDown}
               >
-                <Canvas
-                  dpr={[1, 2]}
-                  camera={{ fov: 38, position: [4.6, 3.92, 6.22] }}
-                  gl={{ alpha: true }}
-                  onCreated={({ gl }) => {
-                    gl.toneMapping = ACESFilmicToneMapping;
-                    gl.toneMappingExposure = 1.05;
-                  }}
+                <div
+                  className="cube-canvas"
+                  aria-hidden="true"
+                  ref={canvasWrapperRef}
+                  data-selected-sticker={selectedStickerId ?? undefined}
+                  onPointerDown={handleSurfacePointerDown}
+                  onPointerLeave={clearHover}
                 >
-                  <CubeScene
-                    finePointer={finePointer}
-                    reducedMotion={reducedMotion}
-                    onHoverStart={handleHoverStart}
-                    onHoverEnd={handleHoverEnd}
-                  />
-                </Canvas>
+                  <Canvas
+                    dpr={[1, 2]}
+                    camera={{ fov: 38, position: [4.6, 3.92, 6.22] }}
+                    gl={{ alpha: true }}
+                    onCreated={({ gl }) => {
+                      gl.toneMapping = ACESFilmicToneMapping;
+                      gl.toneMappingExposure = 1.05;
+                    }}
+                  >
+                    <CubeScene
+                      finePointer={finePointer}
+                      reducedMotion={reducedMotion}
+                      resetSignal={resetSignal}
+                      onHoverStart={handleHoverStart}
+                      onHoverEnd={handleHoverEnd}
+                      onStickerPointerDown={handleStickerPointerDown}
+                      onOrbitStart={handleOrbitStart}
+                      onOrbitEnd={handleOrbitEnd}
+                    />
+                  </Canvas>
+                </div>
+                <button type="button" className="cube-reset" onClick={handleResetView}>
+                  Reset view
+                </button>
               </div>
               {hoveredSlot?.project ? (
                 <ProjectTooltip slot={hoveredSlot} anchorRef={tooltipAnchorRef} />

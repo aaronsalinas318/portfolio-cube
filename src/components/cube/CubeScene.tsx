@@ -6,17 +6,31 @@ import { getSlots } from '@/lib/projects';
 import type { StickerId } from '@/lib/projects/types';
 import { useTheme } from '@/theme';
 
+import CameraRig from './CameraRig';
 import CubieGrid from './CubieGrid';
-import type { StickerHoverStart } from './Sticker';
+import type { StickerHoverStart, StickerPointerDown } from './Sticker';
 
 export interface CubeSceneProps {
   finePointer: boolean;
   reducedMotion: boolean;
+  resetSignal: number;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
+  onStickerPointerDown: StickerPointerDown;
+  onOrbitStart: () => void;
+  onOrbitEnd: () => void;
 }
 
-function CubeScene({ finePointer, reducedMotion, onHoverStart, onHoverEnd }: CubeSceneProps) {
+function CubeScene({
+  finePointer,
+  reducedMotion,
+  resetSignal,
+  onHoverStart,
+  onHoverEnd,
+  onStickerPointerDown,
+  onOrbitStart,
+  onOrbitEnd,
+}: CubeSceneProps) {
   const { theme } = useTheme();
   const { tokens } = theme;
   const gl = useThree((state) => state.gl);
@@ -63,6 +77,13 @@ function CubeScene({ finePointer, reducedMotion, onHoverStart, onHoverEnd }: Cub
         color={lighting.ambientGround}
       />
 
+      <CameraRig
+        reducedMotion={reducedMotion}
+        resetSignal={resetSignal}
+        onOrbitStart={onOrbitStart}
+        onOrbitEnd={onOrbitEnd}
+      />
+
       <CubieGrid
         slots={slots}
         tokens={tokens}
@@ -71,9 +92,8 @@ function CubeScene({ finePointer, reducedMotion, onHoverStart, onHoverEnd }: Cub
         reducedMotion={reducedMotion}
         onHoverStart={onHoverStart}
         onHoverEnd={onHoverEnd}
+        onPointerDown={onStickerPointerDown}
       />
-
-      {/* OrbitControls stay disabled until the pointer pipeline step. */}
     </>
   );
 }

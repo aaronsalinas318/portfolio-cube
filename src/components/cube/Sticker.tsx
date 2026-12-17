@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { MeshStandardMaterial, PlaneGeometry, Vector4, type Mesh } from 'three';
 
 import { STICKER_SIZE, type QuaternionTuple, type Vec3 } from '@/lib/cube/geometry';
+import type { PointerSample } from '@/lib/cube/pointer';
 import type { StickerAtlas } from '@/lib/cube/textures';
 import type { StickerId, StickerSlot } from '@/lib/projects/types';
 import type { ThemeTokens } from '@/theme/types';
@@ -20,6 +21,8 @@ export type StickerHoverStart = (
   resetHover: () => void,
 ) => void;
 
+export type StickerPointerDown = (stickerId: StickerId, sample: PointerSample) => void;
+
 interface StickerProps {
   slot: StickerSlot;
   stickerIndex: number;
@@ -31,6 +34,7 @@ interface StickerProps {
   reducedMotion: boolean;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
+  onPointerDown: StickerPointerDown;
 }
 
 function StickerMesh({
@@ -44,6 +48,7 @@ function StickerMesh({
   reducedMotion,
   onHoverStart,
   onHoverEnd,
+  onPointerDown,
 }: StickerProps) {
   const meshRef = useRef<Mesh>(null);
   const hoveredRef = useRef(false);
@@ -155,7 +160,28 @@ function StickerMesh({
     [onHoverEnd, slot.id, slot.project],
   );
 
+  const handlePointerDown = useCallback(
+    (event: ThreeEvent<PointerEvent>) => {
+      if (!slot.project) {
+        return;
+      }
+
+      const native = event.nativeEvent;
+      // Hit-testing only: do not stop propagation or capture the pointer, so
+      // OrbitControls still receives the drag from the canvas listener.
+      onPointerDown(slot.id, {
+        x: native.clientX,
+        y: native.clientY,
+        time: native.timeStamp,
+        pointerId: native.pointerId,
+        button: native.button,
+      });
+    },
+    [onPointerDown, slot.id, slot.project],
+  );
+
   const interactive = finePointer && slot.project !== null;
+  const selectable = slot.project !== null;
 
   return (
     <mesh
@@ -165,6 +191,7 @@ function StickerMesh({
       position={position}
       quaternion={quaternion}
       dispose={null}
+      onPointerDown={selectable ? handlePointerDown : undefined}
       onPointerOver={interactive ? handlePointerOver : undefined}
       onPointerOut={interactive ? handlePointerOut : undefined}
     />
