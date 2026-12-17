@@ -20,43 +20,34 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 
 ## Current state
 
-- Branch `master`, twelve local commits: `first commit`,
-  `docs: add design docs, implementation plan and agent brief`,
-  `chore: scaffold astro react app with typescript, eslint and vitest`, `doc: theme`,
-  `docs: Rubiks font`, `feat(theme): add typed theme system with editorial obsidian and gold palette`,
-  `feat(type): add self-hosted Rubik primary typeface`,
-  `feat(data): model portfolio projects and map them to cube sticker slots`,
-  `feat(portfolio): render server-rendered accessible project list`,
-  `feat(cube): mount client-only three.js canvas with static 3d cube`,
-  `feat(cube): map project stickers with atlas textures and reserved slots`, and
-  `feat(cube): add hover highlight and project tooltip for stickers`. Nothing pushed.
-- Astro 7.5.1 + React 19.3.1 builds; `check`, `lint`, `test` and `build` pass.
-- The shell renders the hero, static filter chips, the 3D view container and the complete
-  server-rendered project list grouped by category, with real `/?project=<slug>` links. The only
-  client JavaScript is the `client:only` cube island; the list itself ships no JS.
-- The WebGL island mounts on ≥ 768 px when WebGL is available, wiring `ThemeProvider` to a static
-  three.js cube with 27 rounded cubies, 54 stickers and theme lighting/contact shadows. A single
-  896×1024 atlas texture supplies all sticker cells: 22 projects carry sequential two-digit Rubik
-  glyphs, face fill/ink from the theme and a ring/notch on corners and edges; the remaining reserved
-  slots show a muted dot. On fine pointers, hovering a bound sticker shows a pointer cursor, a
-  per-frame emissive/scale highlight and one decorative HTML tooltip (index, title, summary,
-  category) that flips to stay inside the viewport and clears on canvas leave, blur or pointer-down;
-  touch gets no hover listeners, and reduced motion snaps the highlight without scaling. Smaller
-  screens and missing WebGL show a fallback notice linking to the project list. The cube has no orbit
-  controls or project selection yet.
+- Branch `master`; Steps 0 through 9 are complete and committed locally. Nothing is pushed.
+- Astro 7.5.1 + React 19.3.1 builds; `check`, `lint`, `test` and `build` pass (81 unit tests).
+- The shell renders the hero, filter chips and the complete server-rendered project list grouped by
+  category, with real `/?project=<slug>` links. The only client JavaScript is the `client:only`
+  `CubeSection` island; the list itself ships no JS.
+- The WebGL island mounts on ≥ 768 px when WebGL is available and connects `ThemeProvider` to a
+  27-cubie, 54-sticker cube with a single 896×1024 sticker atlas. Sticker faces use the classic
+  Rubik palette (white U, yellow D, green F, blue B, red R, orange L) with contrast-checked glyph
+  ink; F/U/R/B centre stickers show the React, Linux, Rust and Nest logos from `public/logos/*.webp`
+  and act as matching filter shortcuts.
+- Interaction covers fine-pointer hover with per-frame emissive/scale lerp and tooltip, orbit
+  controls with damping, pinch dolly, reset view and drag-vs-click discrimination, URL-backed
+  selection (`?project=<slug>`) with a docked detail panel/bottom sheet, prev/next navigation and
+  focus capture/restoration, and URL-backed category/tech filtering (`?filter=<kind>:<value>`) across
+  cube, list and panel.
+- Below 768 px the experience is list-first: the cube is not mounted until the visitor presses
+  "View as 3D cube", and "Back to list" unmounts the canvas and restores focus. WebGL context loss
+  pauses rendering and offers a recoverable retry; `prefers-reduced-motion` disables the intro,
+  idle motion and lerps. `CubeFallback` explains missing WebGL and links to the project list.
 - The typed theme system lives in `src/theme/**` with the Editorial Obsidian & Gold preset, SSR CSS
-  bridge, runtime store/provider and tests; `global.css` consumes CSS variables only.
+  bridge, runtime store/provider and tests; `global.css` consumes CSS variables only (no hex literals).
 - **Rubik** is self-hosted from `public/fonts/rubik-latin-wght-normal.woff2` with its OFL licence,
   preloaded in `BaseLayout`, declared with `font-display: optional`, and used through the
   `--font-display` / `--font-sans` stacks.
-- The pure data layer lives in `src/lib/projects/**`: 22 validated projects in slot order, a frozen
-  54-slot builder, lookup/adjacency accessors and `src/lib/filters.ts` for filter predicates, tags and
-  token encoding/decoding. Covered by `slots.test.ts` and `filters.test.ts`.
-- Static cube geometry lives in `src/lib/cube/geometry.ts` with anchor-transform tests in
-  `geometry.test.ts`; `src/lib/webgl.ts` holds the memoised WebGL probe. The sticker atlas lives in
-  `src/lib/cube/textures.ts` with UV layout in `src/lib/cube/uv.ts`, covered by `textures.test.ts`.
-  `src/lib/pointer.ts` (`isFinePointer`) and `src/lib/motion.ts` (`prefersReducedMotion`) hold the
-  hover media-query helpers, covered by `media.test.ts` (55 tests total).
+- Pure logic lives in `src/lib/**`: 22 validated projects and the frozen 54-slot builder, filters,
+  URL state, cube geometry and pointer gesture classifier, sticker atlas planning, WebGL probe and
+  reduced-motion helpers, all covered by Vitest.
+- Step 10 (TanStack Query over a static endpoint) remains optional and gated on approval.
 - Node `v26.13.1`, npm `11.20.0`.
 
 ## Stack snapshot (verified against the npm registry on 2026-12-11)

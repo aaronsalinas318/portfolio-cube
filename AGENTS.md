@@ -194,7 +194,14 @@ grey filtered atlas variants and low-emissive non-interactive stickers with guar
 projects surviving mismatched filters with a panel "Clear filter" hint, and sticky horizontally
 scrollable mobile chip rows; face centre stickers on F/U/R/B display the Magick-converted React,
 Linux, Rust and Nest logos from `public/logos/*.webp`, falling back to the project glyph when needed.
-Step 9 (mobile opt-in 3D, reduced motion, resilience and a11y pass) follows.
+Step 9 completes the functional scope: below 768 px the cube is list-first behind a "View as 3D
+cube" opt-in with a "Back to list" control that unmounts the canvas and restores focus, the island
+uses an SSR-safe `useReducedMotion` hook and instant state changes under reduced motion, WebGL
+context loss pauses rendering, shows a recoverable notice and attempts one restore, the fallback
+and shell copy are final, and global CSS adds `sr-only`, forced-colors and mobile safe-area rules.
+The cube stickers use the classic Rubik face palette (white U, yellow D, green F, blue B, red R,
+orange L) with contrast-checked ink. Step 10 (TanStack Query over a static endpoint) remains optional
+and gated on explicit approval. README covers setup, scripts, content editing and local-only commits.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.
