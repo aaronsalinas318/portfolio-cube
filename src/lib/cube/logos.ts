@@ -33,7 +33,7 @@ export const STICKER_LOGOS = {
     description: 'Rust projects across the cube.',
     filter: { kind: 'tech', value: 'rust' },
   },
-} satisfies Record<string, StickerLogoDefinition>;
+} as const satisfies Record<string, StickerLogoDefinition>;
 
 export type StickerLogoKey = keyof typeof STICKER_LOGOS;
 
@@ -42,12 +42,12 @@ export type StickerLogoKey = keyof typeof STICKER_LOGOS;
  * logos cover the three default-camera faces (F, U, R) plus the back face (B);
  * the design and 3D faces keep their numbered project glyphs.
  */
-export const CENTER_LOGO_BY_FACE = {
+export const CENTER_LOGO_BY_FACE: Partial<Record<CubeFace, StickerLogoKey>> = {
   U: 'linux',
   F: 'react',
   R: 'rust',
   B: 'nest',
-} satisfies Partial<Record<CubeFace, StickerLogoKey>>;
+};
 
 export function getCenterLogoDefinition(slot: StickerSlot): StickerLogoDefinition | null {
   if (!slot.project || slot.edgeType !== 'center') {
