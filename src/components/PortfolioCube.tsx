@@ -18,9 +18,9 @@ import { PROJECT_SELECT_EVENT } from '@/lib/events';
 import { createGestureTracker, type PointerSample } from '@/lib/cube/pointer';
 import { isFilteredOut, isSameFilter, type ProjectFilter } from '@/lib/filters';
 import { getCenterLogoDefinition } from '@/lib/cube/logos';
-import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/motion';
 import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
 import { getProjectBySlug, getSlots } from '@/lib/projects';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import type { StickerId } from '@/lib/projects/types';
 import {
   onUrlChange,
@@ -83,10 +83,6 @@ function subscribeToFinePointerChange(onStoreChange: () => void): () => void {
   return subscribeToMediaQuery(FINE_POINTER_QUERY, onStoreChange);
 }
 
-function subscribeToReducedMotionChange(onStoreChange: () => void): () => void {
-  return subscribeToMediaQuery(REDUCED_MOTION_QUERY, onStoreChange);
-}
-
 function getIsDesktop(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -135,14 +131,6 @@ function useIsDockedPanel(): boolean {
 
 function useFinePointer(): boolean {
   return useSyncExternalStore(subscribeToFinePointerChange, isFinePointer, getFalseOnServer);
-}
-
-function useReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeToReducedMotionChange,
-    prefersReducedMotion,
-    getFalseOnServer,
-  );
 }
 
 interface CubeErrorBoundaryProps {
