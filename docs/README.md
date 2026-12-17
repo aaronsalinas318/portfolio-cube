@@ -20,18 +20,18 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 
 ## Current state
 
-- Branch `master`, four local commits: `first commit`,
+- Branch `master`, seven local commits: `first commit`,
   `docs: add design docs, implementation plan and agent brief`,
-  `chore: scaffold astro react app with typescript, eslint and vitest`, `doc: theme`. Nothing pushed.
+  `chore: scaffold astro react app with typescript, eslint and vitest`, `doc: theme`,
+  `docs: Rubiks font`, `feat(theme): add typed theme system with editorial obsidian and gold palette`,
+  and `feat(type): add self-hosted Rubik primary typeface`. Nothing pushed.
 - Astro 7.5.1 + React 19.3.1 scaffold builds; `check`, `lint`, `test` and `build` pass. No portfolio
   features yet.
-- The theme system is **documented but not implemented**: `src/theme/**` does not exist yet and
-  `src/styles/global.css` still holds placeholder tokens. Both are replaced by the pending
-  `feat(theme)` commit (Step 0b). `design-system.md` is now a pointer; all detail lives in
-  [theming-and-design-system.md](./theming-and-design-system.md).
-- **Rubik** is the documented primary typeface but is not installed yet; `public/fonts/**` does not
-  exist and the current CSS uses placeholder stacks. Step 0c adds the self-hosted variable WOFF2,
-  preload, `@font-face` and weight/tabular rules.
+- The typed theme system lives in `src/theme/**` with the Editorial Obsidian & Gold preset, SSR CSS
+  bridge, runtime store/provider and tests; `global.css` consumes CSS variables only.
+- **Rubik** is self-hosted from `public/fonts/rubik-latin-wght-normal.woff2` with its OFL licence,
+  preloaded in `BaseLayout`, declared with `font-display: optional`, and used through the
+  `--font-display` / `--font-sans` stacks.
 - Node `v26.13.1`, npm `11.20.0`.
 
 ## Stack snapshot (verified against the npm registry on 2026-12-11)

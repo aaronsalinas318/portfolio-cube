@@ -166,11 +166,11 @@ sequence is the review artefact.
 
 ## 9. Current status
 
-Steps 0 and 0b complete: Astro + React + TypeScript scaffold with pinned dependencies,
-ESLint/Prettier/Vitest, and the typed theme system (`src/theme/**`) with the Editorial Obsidian & Gold
+Steps 0, 0b and 0c complete: Astro + React + TypeScript scaffold with pinned dependencies,
+ESLint/Prettier/Vitest, the typed theme system (`src/theme/**`) with the Editorial Obsidian & Gold
 preset, SSR CSS-variable bridge, runtime store/provider, and `global.css` consuming CSS variables with
-no hex literals. Step 0c (`feat(type): add self-hosted Rubik primary typeface`) adds the Rubik font,
-preload and font stacks; Step 1 follows. No portfolio features yet.
+no hex literals, plus the self-hosted Rubik variable font, preload, `@font-face` and weight rules.
+Step 1 follows. No portfolio features yet.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.
