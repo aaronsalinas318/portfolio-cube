@@ -1,6 +1,6 @@
 ---
+import CubeSection from '@/components/CubeSection';
 import FilterBar from '@/components/FilterBar';
-import PortfolioCube from '@/components/PortfolioCube';
 import ProjectList from '@/components/ProjectList';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getProjects } from '@/lib/projects';
@@ -29,7 +29,9 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
     <section id="projects" class="projects" aria-labelledby="projects-heading">
       <div class="section-header">
         <div>
-          <h2 id="projects-heading">All projects</h2>
+          <h2 id="projects-heading" tabindex="-1">
+            All projects
+          </h2>
           <p class="section-note">Browse by discipline or technology.</p>
         </div>
       </div>
@@ -39,11 +41,11 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
       <div class="cube-view">
         <p class="cube-view__label">3D view</p>
         <p class="cube-view__note">
-          An interactive cube is available on larger screens with WebGL. Browse the project list
-          below on any device.
+          An interactive cube is available on larger screens with WebGL. On small screens you can
+          opt in to the 3D view, and the project list below always works on any device.
         </p>
         <div id="cube-root" class="cube-root">
-          <PortfolioCube client:only="react" />
+          <CubeSection client:only="react" />
         </div>
       </div>
 

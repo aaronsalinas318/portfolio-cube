@@ -175,14 +175,20 @@ class CubeErrorBoundary extends Component<CubeErrorBoundaryProps, CubeErrorBound
   }
 }
 
-export default function PortfolioCube() {
+interface PortfolioCubeProps {
+  /** Small screens mount the island only after explicit opt-in. */
+  force3D?: boolean;
+}
+
+export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
   installThreeClockWarningFilter();
   const isDesktop = useIsDesktop();
   const isDockedPanel = useIsDockedPanel();
   const finePointer = useFinePointer();
   const reducedMotion = useReducedMotion();
-  const webglAvailable = isDesktop && supportsWebGL();
-  const showCanvas = isDesktop && webglAvailable;
+  const canMountCanvas = isDesktop || force3D;
+  const webglAvailable = canMountCanvas && supportsWebGL();
+  const showCanvas = canMountCanvas && webglAvailable;
 
   const slots = getSlots();
   const [hoveredStickerId, setHoveredStickerId] = useState<StickerId | null>(null);
@@ -530,7 +536,7 @@ export default function PortfolioCube() {
   return (
     <ThemeProvider>
       <div className="portfolio-cube">
-        {!isDesktop ? (
+        {!canMountCanvas ? (
           <CubeFallback
             title="3D view available on larger screens"
             message="Open this page on a wider screen with WebGL to explore the cube. The project list below has every project."
