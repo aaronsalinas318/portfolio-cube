@@ -20,17 +20,22 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 
 ## Current state
 
-- Branch `master`, nine local commits: `first commit`,
+- Branch `master`, ten local commits: `first commit`,
   `docs: add design docs, implementation plan and agent brief`,
   `chore: scaffold astro react app with typescript, eslint and vitest`, `doc: theme`,
   `docs: Rubiks font`, `feat(theme): add typed theme system with editorial obsidian and gold palette`,
   `feat(type): add self-hosted Rubik primary typeface`,
-  `feat(data): model portfolio projects and map them to cube sticker slots`, and
-  `feat(portfolio): render server-rendered accessible project list`. Nothing pushed.
+  `feat(data): model portfolio projects and map them to cube sticker slots`,
+  `feat(portfolio): render server-rendered accessible project list`, and
+  `feat(cube): mount client-only three.js canvas with static 3d cube`. Nothing pushed.
 - Astro 7.5.1 + React 19.3.1 builds; `check`, `lint`, `test` and `build` pass.
-- The static shell renders the hero, static filter chips, reserved 3D view container and the complete
-  server-rendered project list grouped by category, with real `/?project=<slug>` links and no client
-  scripts. The 3D cube island is not mounted yet.
+- The shell renders the hero, static filter chips, the 3D view container and the complete
+  server-rendered project list grouped by category, with real `/?project=<slug>` links. The only
+  client JavaScript is the `client:only` cube island; the list itself ships no JS.
+- The WebGL island mounts on ≥ 768 px when WebGL is available, wiring `ThemeProvider` to a static
+  three.js cube with 27 rounded cubies, 54 face-tinted stickers, theme lighting and contact shadows.
+  Smaller screens and missing WebGL show a fallback notice linking to the project list. The cube has
+  no orbit controls, glyphs or project bindings yet.
 - The typed theme system lives in `src/theme/**` with the Editorial Obsidian & Gold preset, SSR CSS
   bridge, runtime store/provider and tests; `global.css` consumes CSS variables only.
 - **Rubik** is self-hosted from `public/fonts/rubik-latin-wght-normal.woff2` with its OFL licence,
@@ -38,7 +43,9 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
   `--font-display` / `--font-sans` stacks.
 - The pure data layer lives in `src/lib/projects/**`: 22 validated projects in slot order, a frozen
   54-slot builder, lookup/adjacency accessors and `src/lib/filters.ts` for filter predicates, tags and
-  token encoding/decoding. Covered by `slots.test.ts` and `filters.test.ts` (39 tests total).
+  token encoding/decoding. Covered by `slots.test.ts` and `filters.test.ts`.
+- Static cube geometry lives in `src/lib/cube/geometry.ts` with anchor-transform tests in
+  `geometry.test.ts`; `src/lib/webgl.ts` holds the memoised WebGL probe (43 tests total).
 - Node `v26.13.1`, npm `11.20.0`.
 
 ## Stack snapshot (verified against the npm registry on 2026-12-11)

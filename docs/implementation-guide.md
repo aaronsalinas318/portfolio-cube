@@ -287,7 +287,7 @@ and degrades safely.
 
 - `src/components/PortfolioCube.tsx` — island root: wraps the tree in `<ThemeProvider>`, `supportsWebGL()`
   probe, `Suspense` fallback, error boundary, `<Canvas dpr={[1,2]} camera={{ fov: 38, position:
-[3.4,2.9,4.6] }} gl={{ alpha: true }}>`.
+[4.6,3.92,6.22] }} gl={{ alpha: true }}>`.
 - `src/components/cube/CubeScene.tsx` — reads `useTheme()` for `canvasClearColor` and the
   `lighting` tokens, then lights, contact shadow, `CubieGrid`, placeholder controls off.
 - `src/components/cube/CubieGrid.tsx` — 27 rounded cubies using `cubeCoreColor`/roughness/metalness, 54

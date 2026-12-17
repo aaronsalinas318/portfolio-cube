@@ -5,8 +5,9 @@ match it; if a decision changes, this file is updated in the same commit.
 
 ## 1. Camera model
 
-- Perspective camera, `fov: 38`, positioned at roughly `(3.4, 2.9, 4.6)` looking at the cube centre
-  `(0, 0, 0)`. Cube fills ~62% of the viewport height at desktop widths, never cropped.
+- Perspective camera, `fov: 38`, positioned at `(4.6, 3.92, 6.22)` looking at the cube centre
+  `(0, 0, 0)` (the `(3.4, 2.9, 4.6)` viewing direction scaled to distance ~8.67). Cube fills ~79% of
+  the viewport height at desktop widths, never cropped.
 - Cube is static at the origin. **The camera orbits, the cube does not move** (ADR-003), so world
   positions used for raycasting are constant.
 - Controls (`OrbitControls`):
@@ -21,7 +22,7 @@ match it; if a decision changes, this file is updated in the same commit.
 - Reset: a "Reset view" control (also the `R` key when the canvas is focused) lerps back to default
   framing over 500 ms, then stops.
 - Idle motion: none by default. The intro is a single 900 ms ease-out settle from
-  `defaultAngleZ + 0.35 rad` and `distance 8.2 → 7.0`. Disabled under `prefers-reduced-motion`.
+  `defaultAngleZ + 0.35 rad` and `distance 9.3 → 8.67`. Disabled under `prefers-reduced-motion`.
 
 ## 2. Scene composition
 
@@ -35,9 +36,10 @@ match it; if a decision changes, this file is updated in the same commit.
   (`--color-bg-surface` `#14161A`, `cubeCoreRoughness 0.55`, `cubeCoreMetalness 0.12`).
 - Lighting uses the warm key, muted fill and gold rim in `tokens.lighting`; no bloom or postprocessing in
   v1. All colours come from `useTheme()`, never a literal.
-- 54 stickers: planes `0.84 × 0.84` with rounded-corner alpha mask, offset `+0.012` along the face
-  normal from the cubie surface to avoid z-fighting. Rounded corners are part of the texture, not
-  geometry, so all stickers share one geometry.
+- 54 stickers: planes `0.84 × 0.84` with rounded-corner alpha mask, placed at `±1.515` along each
+  face normal (`0.015` beyond the cube's `1.5` envelope and `0.045` clear of the `1.47` cubie
+  surface) to avoid z-fighting. Rounded corners are part of the texture, not geometry, so all
+  stickers share one geometry.
 - Sticker material: `MeshStandardMaterial` with `map` (atlas cell), `emissive` (state tint from
   `stickerHoverRim`/`stickerSelectedRim`), `emissiveIntensity` from `stickerEmissive` (capped at `0.3`),
   `stickerRoughness 0.62`, `stickerMetalness 0`, `stickerEnvMapIntensity 0.35`. One material instance per

@@ -9,6 +9,11 @@ export default defineConfig({
   integrations: [react()],
   output: 'static',
   vite: {
+    build: {
+      // The client-only cube island is ~244 KB gzip, below the 350 KB budget.
+      // Vite's default 500 KB raw-minified warning is not meaningful for it.
+      chunkSizeWarningLimit: 1000,
+    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
