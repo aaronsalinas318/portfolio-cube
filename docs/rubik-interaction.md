@@ -43,7 +43,8 @@ match it; if a decision changes, this file is updated in the same commit.
 - Sticker material: `MeshStandardMaterial` with `map` (atlas cell), `emissive` (state tint from
   `stickerHoverRim`/`stickerSelectedRim`), `emissiveIntensity` from `stickerEmissive` (capped at `0.3`),
   `stickerRoughness 0.62`, `stickerMetalness 0`, `stickerEnvMapIntensity 0.35`. One material instance per
-  sticker (needed for independent emissive), disposed on unmount.
+  sticker (needed for independent emissive), disposed on unmount. Each material carries the sticker's
+  atlas cell UV transform, so all meshes share one plane geometry and one texture.
 - Draw order is stable; no transparency sorting issues because stickers are opaque with alpha-tested
   texture, not blended. Transparent sticker overlays are avoided.
 
@@ -51,12 +52,14 @@ match it; if a decision changes, this file is updated in the same commit.
 
 - Built once at island mount into a single `<canvas>` of 7 columns × 8 rows × 128 px = `896 × 1024`.
 - Cell content: face fill from `tokens.stickerPalette[face]`, a two-digit glyph whose ink is
-  `tokens.stickerInk[face]`, plus a small gold corner notch on corners/edges for the "featured" cue.
-  Glyph ink must meet ≥ 4.5:1 against its fill (`theming-and-design-system.md` §4.5).
+  `tokens.stickerInk[face]`, plus a thin gold ring and small corner notch on bound corners/edges for the
+  "featured" cue (bound centres have no ring; a dark halo keeps the gold cue legible on the gold Web
+  face). Glyph ink must meet ≥ 4.5:1 against its fill (`theming-and-design-system.md` §4.5).
 - Glyph typeface: **Rubik 600**. Before the first draw, `await document.fonts.load('600 128px Rubik')`
-  (short timeout); draw `600 128px 'Rubik', system-ui, -apple-system, sans-serif`, centre with
-  `ctx.measureText()`, and use the same stack on timeout so the atlas never mixes faces. The canvas has
-  a fixed CSS size, so a late font cannot shift layout.
+  (short timeout); draw at 56 px with weight 600 in
+  `'Rubik', system-ui, -apple-system, sans-serif`, centre with `ctx.measureText()`, and use the same
+  stack on timeout so the atlas never mixes faces. The canvas has a fixed CSS size, so a late font
+  cannot shift layout.
 - Reserved cells: `stickerReserved` fill, `borderSubtle` inset border, single secondary-text dot, no glyph.
 - Cached by `category|glyph|edgeType`; at most 54 cells written, one texture upload
   (`texture.needsUpdate = true` once). Never one `CanvasTexture` per sticker.

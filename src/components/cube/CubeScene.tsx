@@ -2,6 +2,7 @@ import { ContactShadows } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 
+import { getSlots } from '@/lib/projects';
 import { useTheme } from '@/theme';
 
 import CubieGrid from './CubieGrid';
@@ -11,6 +12,7 @@ export default function CubeScene() {
   const { tokens } = theme;
   const gl = useThree((state) => state.gl);
   const { lighting } = tokens;
+  const slots = getSlots();
 
   useEffect(() => {
     // Keep the canvas transparent so the CSS vignette behind it stays visible.
@@ -52,7 +54,7 @@ export default function CubeScene() {
         color={lighting.ambientGround}
       />
 
-      <CubieGrid />
+      <CubieGrid slots={slots} tokens={tokens} themeId={theme.id} />
 
       {/* OrbitControls stay disabled until the pointer pipeline step. */}
     </>

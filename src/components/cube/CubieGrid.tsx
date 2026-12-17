@@ -1,68 +1,68 @@
-import { PlaneGeometry } from 'three';
+import { useThree } from '@react-three/fiber';
+import { useEffect, useState } from 'react';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-import { CUBIE_RADIUS, CUBIE_SIZE, STICKER_SIZE, stickerTransform } from '@/lib/cube/geometry';
-import { CUBE_FACES, type CubeFace } from '@/lib/projects/types';
-import { useTheme } from '@/theme';
+import { CUBIE_RADIUS, CUBIE_SIZE, stickerTransform } from '@/lib/cube/geometry';
+import {
+  disposeCachedStickerAtlas,
+  getCachedStickerAtlas,
+  type StickerAtlas,
+} from '@/lib/cube/textures';
+import { CUBE_FACES, type StickerId, type StickerSlot } from '@/lib/projects/types';
+import type { ThemeTokens } from '@/theme/types';
+
+import Sticker from './Sticker';
 
 const GRID = [-1, 0, 1] as const;
 const STICKER_GRID = [0, 1, 2] as const;
+const MAX_ANISOTROPY = 4;
 
 const CUBIE_POSITIONS = GRID.flatMap((y) =>
   GRID.flatMap((x) => GRID.map((z) => [x, y, z] as const)),
 );
 
-const STICKERS = CUBE_FACES.flatMap((face) =>
-  STICKER_GRID.flatMap((row) =>
-    STICKER_GRID.map((col) => {
-      const transform = stickerTransform(face, row, col);
-      return {
-        id: `${face}${row}${col}`,
-        face,
-        position: transform.position,
-        quaternion: transform.quaternion,
-      };
-    }),
+const TRANSFORMS_BY_SLOT = new Map(
+  CUBE_FACES.flatMap((face) =>
+    STICKER_GRID.flatMap((row) =>
+      STICKER_GRID.map((col) => {
+        const id = `${face}${row}${col}` as StickerId;
+        return [id, stickerTransform(face, row, col)] as const;
+      }),
+    ),
   ),
 );
 
 const cubieGeometry = new RoundedBoxGeometry(CUBIE_SIZE, CUBIE_SIZE, CUBIE_SIZE, 4, CUBIE_RADIUS);
-const stickerGeometry = new PlaneGeometry(STICKER_SIZE, STICKER_SIZE);
 
-interface StickerMeshProps {
-  face: CubeFace;
-  position: [number, number, number];
-  quaternion: [number, number, number, number];
-  palette: Readonly<Record<CubeFace, string>>;
-  roughness: number;
-  metalness: number;
-  envMapIntensity: number;
+interface CubieGridProps {
+  slots: readonly StickerSlot[];
+  tokens: ThemeTokens;
+  themeId: string;
 }
 
-function StickerMesh({
-  face,
-  position,
-  quaternion,
-  palette,
-  roughness,
-  metalness,
-  envMapIntensity,
-}: StickerMeshProps) {
-  return (
-    <mesh geometry={stickerGeometry} position={position} quaternion={quaternion}>
-      <meshStandardMaterial
-        color={palette[face]}
-        roughness={roughness}
-        metalness={metalness}
-        envMapIntensity={envMapIntensity}
-      />
-    </mesh>
-  );
-}
+export default function CubieGrid({ slots, tokens, themeId }: CubieGridProps) {
+  const gl = useThree((state) => state.gl);
+  const anisotropy = Math.min(MAX_ANISOTROPY, Math.max(1, gl.capabilities.getMaxAnisotropy()));
+  const cacheKey = `${themeId}:${anisotropy}`;
+  const [atlas, setAtlas] = useState<StickerAtlas | null>(null);
 
-export default function CubieGrid() {
-  const { theme } = useTheme();
-  const { tokens } = theme;
+  useEffect(() => {
+    let cancelled = false;
+    getCachedStickerAtlas(cacheKey, { tokens, slots, anisotropy })
+      .then((nextAtlas) => {
+        if (!cancelled) {
+          setAtlas(nextAtlas);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to build sticker atlas', error);
+      });
+
+    return () => {
+      cancelled = true;
+      disposeCachedStickerAtlas(cacheKey);
+    };
+  }, [anisotropy, cacheKey, slots, tokens]);
 
   return (
     <group>
@@ -80,18 +80,26 @@ export default function CubieGrid() {
         </mesh>
       ))}
 
-      {STICKERS.map((sticker) => (
-        <StickerMesh
-          key={sticker.id}
-          face={sticker.face}
-          position={sticker.position}
-          quaternion={sticker.quaternion}
-          palette={tokens.stickerPalette}
-          roughness={tokens.stickerRoughness}
-          metalness={tokens.stickerMetalness}
-          envMapIntensity={tokens.stickerEnvMapIntensity}
-        />
-      ))}
+      {atlas
+        ? slots.map((slot, stickerIndex) => {
+            const transform = TRANSFORMS_BY_SLOT.get(slot.id);
+            if (!transform) {
+              return null;
+            }
+
+            return (
+              <Sticker
+                key={slot.id}
+                slot={slot}
+                stickerIndex={stickerIndex}
+                position={transform.position}
+                quaternion={transform.quaternion}
+                atlas={atlas}
+                tokens={tokens}
+              />
+            );
+          })
+        : null}
     </group>
   );
 }
