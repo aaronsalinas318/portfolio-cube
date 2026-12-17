@@ -2,8 +2,9 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-import { isFilteredOut, type ProjectFilter } from '@/lib/filters';
+import { isFilteredOut, isSameFilter, type ProjectFilter } from '@/lib/filters';
 import { CUBIE_RADIUS, CUBIE_SIZE, stickerTransform } from '@/lib/cube/geometry';
+import { getCenterLogoDefinition } from '@/lib/cube/logos';
 import {
   disposeCachedStickerAtlas,
   getCachedStickerAtlas,
@@ -106,6 +107,9 @@ export default function CubieGrid({
               return null;
             }
 
+            const logo = getCenterLogoDefinition(slot);
+            const logoActive = logo !== null && isSameFilter(filter, logo.filter);
+
             return (
               <Sticker
                 key={slot.id}
@@ -117,8 +121,10 @@ export default function CubieGrid({
                 tokens={tokens}
                 finePointer={finePointer}
                 reducedMotion={reducedMotion}
-                selected={slot.id === selectedStickerId}
-                filtered={slot.project !== null && isFilteredOut(slot.project, filter)}
+                selected={logo ? logoActive : slot.id === selectedStickerId}
+                filtered={
+                  logo === null && slot.project !== null && isFilteredOut(slot.project, filter)
+                }
                 onHoverStart={onHoverStart}
                 onHoverEnd={onHoverEnd}
                 onPointerDown={onPointerDown}

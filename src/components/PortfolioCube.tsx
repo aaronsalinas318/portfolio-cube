@@ -17,6 +17,7 @@ import { ACESFilmicToneMapping, getConsoleFunction, setConsoleFunction } from 't
 import { PROJECT_SELECT_EVENT } from '@/lib/events';
 import { createGestureTracker, type PointerSample } from '@/lib/cube/pointer';
 import { isFilteredOut, isSameFilter, type ProjectFilter } from '@/lib/filters';
+import { getCenterLogoDefinition } from '@/lib/cube/logos';
 import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/motion';
 import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
 import { getProjectBySlug, getSlots } from '@/lib/projects';
@@ -294,8 +295,9 @@ export default function PortfolioCube() {
       const target = pendingStickerRef.current;
       pendingStickerRef.current = null;
       const targetSlot = target === null ? null : slots.find((slot) => slot.id === target);
+      const targetIsLogo = targetSlot ? getCenterLogoDefinition(targetSlot) !== null : false;
       const targetIsFiltered =
-        targetSlot?.project != null && isFilteredOut(targetSlot.project, filter);
+        !targetIsLogo && targetSlot?.project != null && isFilteredOut(targetSlot.project, filter);
 
       // A tap or drag that starts on a filtered sticker is still handled for
       // gesture tracking, but must not move focus away from an open panel.
@@ -474,6 +476,11 @@ export default function PortfolioCube() {
 
       if (target !== null) {
         const slot = slots.find((candidate) => candidate.id === target);
+        const logo = slot ? getCenterLogoDefinition(slot) : null;
+        if (logo) {
+          writeFilter(isSameFilter(filter, logo.filter) ? null : logo.filter);
+          return;
+        }
         if (slot?.project && !isFilteredOut(slot.project, filter)) {
           selectProject(slot.project.slug, trigger);
         }
@@ -518,6 +525,7 @@ export default function PortfolioCube() {
 
   const hoveredSlot =
     hoveredStickerId === null ? null : (slots.find((slot) => slot.id === hoveredStickerId) ?? null);
+  const hoveredLogo = hoveredSlot ? getCenterLogoDefinition(hoveredSlot) : null;
 
   return (
     <ThemeProvider>
@@ -579,7 +587,11 @@ export default function PortfolioCube() {
                 </button>
               </div>
               {hoveredSlot?.project ? (
-                <ProjectTooltip slot={hoveredSlot} anchorRef={tooltipAnchorRef} />
+                <ProjectTooltip
+                  slot={hoveredSlot}
+                  anchorRef={tooltipAnchorRef}
+                  logo={hoveredLogo}
+                />
               ) : null}
             </Suspense>
           </CubeErrorBoundary>

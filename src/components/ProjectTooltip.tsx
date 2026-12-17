@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
+import type { StickerLogoDefinition } from '@/lib/cube/logos';
 import { CATEGORY_LABELS, type StickerSlot } from '@/lib/projects';
 
 export interface TooltipAnchor {
@@ -10,6 +11,7 @@ export interface TooltipAnchor {
 interface ProjectTooltipProps {
   slot: StickerSlot;
   anchorRef: RefObject<TooltipAnchor>;
+  logo?: StickerLogoDefinition | null;
 }
 
 const VIEWPORT_MARGIN = 8;
@@ -19,13 +21,14 @@ const ANCHOR_GAP = 14;
  * Ephemeral hover tooltip. It is decorative (aria-hidden) because selection
  * announces the project through the list and detail panel instead.
  */
-export default function ProjectTooltip({ slot, anchorRef }: ProjectTooltipProps) {
+export default function ProjectTooltip({ slot, anchorRef, logo = null }: ProjectTooltipProps) {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const project = slot.project;
+  const hasContent = project !== null || logo !== null;
 
   useLayoutEffect(() => {
     const element = tooltipRef.current;
-    if (!element || !project) {
+    if (!element || !hasContent) {
       return;
     }
 
@@ -56,7 +59,19 @@ export default function ProjectTooltip({ slot, anchorRef }: ProjectTooltipProps)
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [anchorRef, project, slot.glyph]);
+  }, [anchorRef, hasContent, logo, project, slot.glyph]);
+
+  if (logo) {
+    return (
+      <div className="project-tooltip" ref={tooltipRef} aria-hidden="true">
+        <p className="project-tooltip__meta">
+          <span>Filter</span>
+        </p>
+        <p className="project-tooltip__title">{logo.label}</p>
+        <p className="project-tooltip__summary">{logo.description}</p>
+      </div>
+    );
+  }
 
   if (!project) {
     return null;

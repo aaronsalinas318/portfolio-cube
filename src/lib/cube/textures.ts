@@ -151,7 +151,7 @@ function drawCenterLogo(
   y: number,
   size: number,
 ): void {
-  const plateInset = 20;
+  const plateInset = 8;
   const plateSize = size - plateInset * 2;
   drawRoundedRectPath(ctx, x + plateInset, y + plateInset, plateSize, plateSize, 22);
   ctx.fillStyle = tokens.bgPrimary;
@@ -161,7 +161,7 @@ function drawCenterLogo(
     cell.variant === 'filtered' ? tokens.stickerFilteredAccent : tokens.borderStrong;
   ctx.stroke();
 
-  const logoSize = 64;
+  const logoSize = 96;
   const logoOffset = (size - logoSize) / 2;
   if (cell.variant === 'filtered') {
     ctx.globalAlpha = 0.4;
