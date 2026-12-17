@@ -11,7 +11,7 @@ import {
 import { CUBE_FACES, type StickerId, type StickerSlot } from '@/lib/projects/types';
 import type { ThemeTokens } from '@/theme/types';
 
-import Sticker from './Sticker';
+import Sticker, { type StickerHoverStart } from './Sticker';
 
 const GRID = [-1, 0, 1] as const;
 const STICKER_GRID = [0, 1, 2] as const;
@@ -38,9 +38,21 @@ interface CubieGridProps {
   slots: readonly StickerSlot[];
   tokens: ThemeTokens;
   themeId: string;
+  finePointer: boolean;
+  reducedMotion: boolean;
+  onHoverStart: StickerHoverStart;
+  onHoverEnd: (stickerId: StickerId) => void;
 }
 
-export default function CubieGrid({ slots, tokens, themeId }: CubieGridProps) {
+export default function CubieGrid({
+  slots,
+  tokens,
+  themeId,
+  finePointer,
+  reducedMotion,
+  onHoverStart,
+  onHoverEnd,
+}: CubieGridProps) {
   const gl = useThree((state) => state.gl);
   const anisotropy = Math.min(MAX_ANISOTROPY, Math.max(1, gl.capabilities.getMaxAnisotropy()));
   const cacheKey = `${themeId}:${anisotropy}`;
@@ -96,6 +108,10 @@ export default function CubieGrid({ slots, tokens, themeId }: CubieGridProps) {
                 quaternion={transform.quaternion}
                 atlas={atlas}
                 tokens={tokens}
+                finePointer={finePointer}
+                reducedMotion={reducedMotion}
+                onHoverStart={onHoverStart}
+                onHoverEnd={onHoverEnd}
               />
             );
           })

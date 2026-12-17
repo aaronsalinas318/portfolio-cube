@@ -1,13 +1,22 @@
 import { ContactShadows } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 
 import { getSlots } from '@/lib/projects';
+import type { StickerId } from '@/lib/projects/types';
 import { useTheme } from '@/theme';
 
 import CubieGrid from './CubieGrid';
+import type { StickerHoverStart } from './Sticker';
 
-export default function CubeScene() {
+export interface CubeSceneProps {
+  finePointer: boolean;
+  reducedMotion: boolean;
+  onHoverStart: StickerHoverStart;
+  onHoverEnd: (stickerId: StickerId) => void;
+}
+
+function CubeScene({ finePointer, reducedMotion, onHoverStart, onHoverEnd }: CubeSceneProps) {
   const { theme } = useTheme();
   const { tokens } = theme;
   const gl = useThree((state) => state.gl);
@@ -54,9 +63,19 @@ export default function CubeScene() {
         color={lighting.ambientGround}
       />
 
-      <CubieGrid slots={slots} tokens={tokens} themeId={theme.id} />
+      <CubieGrid
+        slots={slots}
+        tokens={tokens}
+        themeId={theme.id}
+        finePointer={finePointer}
+        reducedMotion={reducedMotion}
+        onHoverStart={onHoverStart}
+        onHoverEnd={onHoverEnd}
+      />
 
       {/* OrbitControls stay disabled until the pointer pipeline step. */}
     </>
   );
 }
+
+export default memo(CubeScene);

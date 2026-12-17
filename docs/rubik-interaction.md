@@ -121,7 +121,8 @@ Rules and edge cases:
 - `pointercancel` and `blur` clear the gesture.
 - Right-click / middle-click never select; context menu is left to the browser.
 - Hover (`onPointerOver` / `onPointerOut`) only runs for fine pointers
-  (`matchMedia("(pointer: fine)")`), so touch devices do not get sticky hover states.
+  (`matchMedia("(pointer: fine)")`), so touch devices do not get sticky hover states. Hover state
+  clears on pointer-down, leaving the canvas and window blur.
 - Cursor becomes `pointer` over a bound sticker, `grabbing` while orbiting, `default` elsewhere.
 
 ## 5. Visual states
@@ -143,8 +144,10 @@ dark glyph ink loses contrast. Full state colours and DOM counterparts live in
 
 - Transitions use per-frame lerp in `useFrame` for emissive/scale (cheap, no re-render), **not** React
   state changes per frame. React state only changes on discrete events (hover in/out, selection).
-- Hover tooltip is HTML (absolutely positioned over the canvas) fed by the hovered sticker's data, not
-  a three.js text object — sharper text, localised copy, free accessibility.
+- Hover tooltip is HTML (fixed-position over the canvas) fed by the hovered sticker's data, not a
+  three.js text object — sharper text, localised copy, free accessibility. It shows the sticker's
+  index, title, summary and category, is `aria-hidden` (selection is announced elsewhere), uses
+  `pointer-events: none` so it never steals drags, and flips/clamps to stay inside the viewport.
 - Reduced motion: emissive changes snap (no lerp), no scale, no push-out, no camera idle.
 
 ## 6. Selection and detail panel

@@ -166,17 +166,20 @@ sequence is the review artefact.
 
 ## 9. Current status
 
-Steps 0, 0b, 0c, 1, 2, 3 and 4 complete: Astro + React + TypeScript scaffold with pinned dependencies,
-ESLint/Prettier/Vitest, the typed theme system (`src/theme/**`) with the Editorial Obsidian & Gold
-preset, SSR CSS-variable bridge, runtime store/provider, and `global.css` consuming CSS variables with
-no hex literals, the self-hosted Rubik variable font, preload, `@font-face` and weight rules, the pure
-data layer (`src/lib/projects/**`, `src/lib/filters.ts`) with 22 projects, the frozen 54-slot builder,
-validation and filter helpers, the server-rendered accessible shell with static filter chips and the
-grouped project list, and the client-only WebGL island rendering a static 27-cubie cube with a single
-896×1024 sticker atlas (project glyphs in Rubik 600, face palette fills/inks, corner/edge featured
-ring/notch, reserved dots), theme lighting, contact shadows, a WebGL probe, error boundary and
-responsive fallbacks. Step 5 (hover states and project tooltip) follows; no controls, hover states or
-selection yet.
+Steps 0, 0b, 0c, 1, 2, 3, 4 and 5 complete: Astro + React + TypeScript scaffold with pinned
+dependencies, ESLint/Prettier/Vitest, the typed theme system (`src/theme/**`) with the Editorial
+Obsidian & Gold preset, SSR CSS-variable bridge, runtime store/provider, and `global.css` consuming
+CSS variables with no hex literals, the self-hosted Rubik variable font, preload, `@font-face` and
+weight rules, the pure data layer (`src/lib/projects/**`, `src/lib/filters.ts`) with 22 projects, the
+frozen 54-slot builder, validation and filter helpers, the server-rendered accessible shell with
+static filter chips and the grouped project list, and the client-only WebGL island rendering a static
+27-cubie cube with a single 896×1024 sticker atlas (project glyphs in Rubik 600, face palette
+fills/inks, corner/edge featured ring/notch, reserved dots), theme lighting, contact shadows, a WebGL
+probe, error boundary and responsive fallbacks. Step 5 adds fine-pointer-only sticker hover with
+per-frame emissive/scale lerp, pointer cursor management, an aria-hidden viewport-clamped project
+tooltip and cleanup on pointer-down/canvas-leave/window-blur; reduced motion snaps the highlight
+without scale, and touch receives no hover handlers. Step 6 (orbit camera and drag-vs-click
+discrimination) follows; no orbit controls or project selection yet.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.

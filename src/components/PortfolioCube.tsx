@@ -1,12 +1,28 @@
 import { Canvas } from '@react-three/fiber';
-import { Component, Suspense, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react';
+import {
+  Component,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react';
 import { ACESFilmicToneMapping, getConsoleFunction, setConsoleFunction } from 'three';
 
+import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/motion';
+import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
+import { getSlots } from '@/lib/projects';
+import type { StickerId } from '@/lib/projects/types';
 import { supportsWebGL } from '@/lib/webgl';
 import { ThemeProvider } from '@/theme';
 
 import CubeFallback from './CubeFallback';
+import ProjectTooltip, { type TooltipAnchor } from './ProjectTooltip';
 import CubeScene from './cube/CubeScene';
+import type { StickerHoverStart } from './cube/Sticker';
 
 const DESKTOP_QUERY = '(min-width: 768px)';
 
@@ -29,14 +45,26 @@ function installThreeClockWarningFilter(): void {
   });
 }
 
-function subscribeToDesktopChange(onStoreChange: () => void): () => void {
+function subscribeToMediaQuery(query: string, onStoreChange: () => void): () => void {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return () => {};
   }
 
-  const query = window.matchMedia(DESKTOP_QUERY);
-  query.addEventListener('change', onStoreChange);
-  return () => query.removeEventListener('change', onStoreChange);
+  const mediaQuery = window.matchMedia(query);
+  mediaQuery.addEventListener('change', onStoreChange);
+  return () => mediaQuery.removeEventListener('change', onStoreChange);
+}
+
+function subscribeToDesktopChange(onStoreChange: () => void): () => void {
+  return subscribeToMediaQuery(DESKTOP_QUERY, onStoreChange);
+}
+
+function subscribeToFinePointerChange(onStoreChange: () => void): () => void {
+  return subscribeToMediaQuery(FINE_POINTER_QUERY, onStoreChange);
+}
+
+function subscribeToReducedMotionChange(onStoreChange: () => void): () => void {
+  return subscribeToMediaQuery(REDUCED_MOTION_QUERY, onStoreChange);
 }
 
 function getIsDesktop(): boolean {
@@ -47,12 +75,24 @@ function getIsDesktop(): boolean {
   );
 }
 
-function getIsDesktopOnServer(): boolean {
+function getFalseOnServer(): boolean {
   return false;
 }
 
 function useIsDesktop(): boolean {
-  return useSyncExternalStore(subscribeToDesktopChange, getIsDesktop, getIsDesktopOnServer);
+  return useSyncExternalStore(subscribeToDesktopChange, getIsDesktop, getFalseOnServer);
+}
+
+function useFinePointer(): boolean {
+  return useSyncExternalStore(subscribeToFinePointerChange, isFinePointer, getFalseOnServer);
+}
+
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeToReducedMotionChange,
+    prefersReducedMotion,
+    getFalseOnServer,
+  );
 }
 
 interface CubeErrorBoundaryProps {
@@ -88,7 +128,63 @@ class CubeErrorBoundary extends Component<CubeErrorBoundaryProps, CubeErrorBound
 export default function PortfolioCube() {
   installThreeClockWarningFilter();
   const isDesktop = useIsDesktop();
+  const finePointer = useFinePointer();
+  const reducedMotion = useReducedMotion();
   const webglAvailable = isDesktop && supportsWebGL();
+  const showCanvas = isDesktop && webglAvailable;
+
+  const slots = getSlots();
+  const [hoveredStickerId, setHoveredStickerId] = useState<StickerId | null>(null);
+  const canvasWrapperRef = useRef<HTMLDivElement>(null);
+  const hoveredIdRef = useRef<StickerId | null>(null);
+  const activeHoverResetRef = useRef<(() => void) | null>(null);
+  const tooltipAnchorRef = useRef<TooltipAnchor>({ x: 0, y: 0 });
+
+  const handleHoverStart = useCallback<StickerHoverStart>((slot, clientX, clientY, resetHover) => {
+    activeHoverResetRef.current = resetHover;
+    hoveredIdRef.current = slot.id;
+    tooltipAnchorRef.current = { x: clientX, y: clientY };
+    setHoveredStickerId(slot.id);
+  }, []);
+
+  const handleHoverEnd = useCallback((stickerId: StickerId) => {
+    if (hoveredIdRef.current !== stickerId) {
+      return;
+    }
+    hoveredIdRef.current = null;
+    activeHoverResetRef.current = null;
+    setHoveredStickerId(null);
+  }, []);
+
+  const clearHover = useCallback(() => {
+    activeHoverResetRef.current?.();
+    activeHoverResetRef.current = null;
+    hoveredIdRef.current = null;
+    setHoveredStickerId(null);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasWrapperRef.current?.querySelector('canvas');
+    if (canvas) {
+      canvas.style.cursor = hoveredStickerId ? 'pointer' : '';
+    }
+  }, [hoveredStickerId]);
+
+  useEffect(() => {
+    if (!showCanvas) {
+      return;
+    }
+
+    const handleWindowBlur = (): void => clearHover();
+    window.addEventListener('blur', handleWindowBlur);
+    return () => {
+      window.removeEventListener('blur', handleWindowBlur);
+      clearHover();
+    };
+  }, [clearHover, showCanvas]);
+
+  const hoveredSlot =
+    hoveredStickerId === null ? null : (slots.find((slot) => slot.id === hoveredStickerId) ?? null);
 
   return (
     <ThemeProvider>
@@ -107,7 +203,13 @@ export default function PortfolioCube() {
                 <CubeFallback title="Loading 3D view" message="Preparing the interactive cube." />
               }
             >
-              <div className="cube-canvas" aria-hidden="true">
+              <div
+                className="cube-canvas"
+                aria-hidden="true"
+                ref={canvasWrapperRef}
+                onPointerDown={clearHover}
+                onPointerLeave={clearHover}
+              >
                 <Canvas
                   dpr={[1, 2]}
                   camera={{ fov: 38, position: [4.6, 3.92, 6.22] }}
@@ -117,9 +219,17 @@ export default function PortfolioCube() {
                     gl.toneMappingExposure = 1.05;
                   }}
                 >
-                  <CubeScene />
+                  <CubeScene
+                    finePointer={finePointer}
+                    reducedMotion={reducedMotion}
+                    onHoverStart={handleHoverStart}
+                    onHoverEnd={handleHoverEnd}
+                  />
                 </Canvas>
               </div>
+              {hoveredSlot?.project ? (
+                <ProjectTooltip slot={hoveredSlot} anchorRef={tooltipAnchorRef} />
+              ) : null}
             </Suspense>
           </CubeErrorBoundary>
         )}

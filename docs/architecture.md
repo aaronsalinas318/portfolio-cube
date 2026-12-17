@@ -49,6 +49,7 @@ Non-goals for v1 (kept out on purpose, each is an explicitly listed extension):
     │   │   ├── Sticker.tsx           # single sticker mesh, memoised, hover/active state
     │   │   └── CameraRig.tsx         # orbit constraints, "focus face" transitions
     │   ├── ProjectDetailPanel.tsx    # accessible aside/dialog for the selected project
+    │   ├── ProjectTooltip.tsx        # aria-hidden, viewport-clamped hover tooltip
     │   ├── ProjectList.tsx           # the accessible, filterable, server-rendered list
     │   ├── FilterBar.tsx             # category/tech chips, shared by cube & list
     │   └── CubeFallback.tsx          # WebGL unsupported / loading / error state
@@ -63,6 +64,8 @@ Non-goals for v1 (kept out on purpose, each is an explicitly listed extension):
     │   │   ├── textures.ts           # canvas glyph textures per sticker, cached
     │   │   └── pointer.ts            # drag-vs-click classifier (pure, unit tested)
     │   ├── filters.ts                # pure filter predicates + URL <-> state helpers
+    │   ├── pointer.ts                # isFinePointer() media-query helper
+    │   ├── motion.ts                 # prefersReducedMotion() media-query helper
     │   ├── webgl.ts                  # supportsWebGL() probe, no side effects
     │   └── url-state.ts              # read/write ?project= & ?filter= via history API
     └── tests/                        # Vitest unit tests for pure lib modules

@@ -397,9 +397,9 @@ accident. Verify no z-fighting at grazing angles and no pink/magenta textures (s
 **Data / state flow.** Hover is ephemeral React state confined to the island. Reserved and
 filtered-out stickers never set it. No URL writes.
 
-**3D interactions.** Emissive `0.12 → 0.55`, scale `1 → 1.035` over 120 ms, sticker under the cursor
-only. Hovering while orbiting must not leave a stuck highlight (clear on pointer-down and on leaving
-the canvas).
+**3D interactions.** Emissive from default/featured to `stickerEmissive.hovered` (0.18, capped at 0.3),
+scale `1 → 1.035` over 120 ms, sticker under the cursor only. Hovering while orbiting must not leave
+a stuck highlight (clear on pointer-down and on leaving the canvas).
 
 **Mobile / fallback.** Hover listeners are not attached when `(pointer: fine)` does not match; touch
 gets no tooltip. Tooltip is `pointer-events: none` so it cannot steal drags.
