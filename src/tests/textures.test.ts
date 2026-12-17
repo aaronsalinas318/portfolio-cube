@@ -93,19 +93,32 @@ describe('planStickerAtlas', () => {
     const reservedCellIndices = new Set(
       reservedSlots.map(({ index }) => plan.slotCellIndices[index]),
     );
-    // Every centre slot is bound in the seed dataset, so reserved slots collapse
-    // to one cell per edge type they actually use (corner and edge).
-    expect(reservedCellIndices.size).toBe(2);
+    // Reserved slots collapse to one blank face-coloured cell per cube face.
+    expect(reservedCellIndices.size).toBe(6);
 
-    const cornerReservedKey = plan.cells.find((cell) => cell.key === 'reserved||corner');
-    expect(cornerReservedKey).toMatchObject({
+    const frontReserved = plan.cells.find((cell) => cell.key === 'reserved|F');
+    expect(frontReserved).toMatchObject({
       kind: 'reserved',
       variant: 'default',
       glyph: '',
       logo: null,
-      fill: tokens.stickerReserved,
-      ink: tokens.textSecondary,
+      fill: tokens.stickerPalette.F,
+      ink: tokens.stickerInk.F,
     });
+
+    for (const [index, slot] of slots.entries()) {
+      if (slot.project) {
+        continue;
+      }
+      const cell = plan.cells[plan.slotCellIndices[index] ?? -1];
+      expect(cell).toMatchObject({
+        kind: 'reserved',
+        variant: 'default',
+        glyph: '',
+        logo: null,
+        fill: tokens.stickerPalette[slot.face],
+      });
+    }
     expect(plan.filteredSlotCellIndices.every((cellIndex) => cellIndex === null)).toBe(false);
     expect(
       slots.every((slot, index) =>
@@ -175,7 +188,7 @@ describe('planStickerAtlas', () => {
     }
   });
 
-  it('marks project corners and edges as featured cell art, not centres', () => {
+  it('keeps project corners, edges and centres in distinct cell kinds', () => {
     const slots = getSlots();
     const plan = planStickerAtlas(slots, tokens);
     const projectCells = plan.cells.filter(

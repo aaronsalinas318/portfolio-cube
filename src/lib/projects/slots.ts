@@ -181,7 +181,7 @@ export function buildSlots(projects: readonly Project[], tokens: ThemeTokens): S
         const project = bound?.project ?? null;
         const accent = project
           ? tokens.stickerPalette[CATEGORY_FACE[project.category]]
-          : tokens.stickerReserved;
+          : tokens.stickerPalette[face];
 
         const slot: StickerSlot = {
           id,

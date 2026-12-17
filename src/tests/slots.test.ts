@@ -70,7 +70,7 @@ describe('buildSlots', () => {
     expect(slots.every((slot) => Object.isFrozen(slot))).toBe(true);
   });
 
-  it('fills unbound slots as reserved with no project, glyph or category accent', () => {
+  it('fills unbound slots as reserved with their face accent and no project or glyph', () => {
     const projects = getProjects();
     const slots = buildSlots(projects, tokens);
     const reserved = slots.filter((slot) => slot.project === null);
@@ -80,7 +80,7 @@ describe('buildSlots', () => {
     for (const slot of reserved) {
       expect(slot.project).toBeNull();
       expect(slot.glyph).toBe('');
-      expect(slot.accent).toBe(tokens.stickerReserved);
+      expect(slot.accent).toBe(tokens.stickerPalette[slot.face]);
     }
 
     const u10 = slots.find((slot) => slot.id === 'U10');

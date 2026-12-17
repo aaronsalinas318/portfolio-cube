@@ -123,8 +123,8 @@ reduce tap target quality on the reading plane.
 - **Always render a full 3×3×3 cube with 54 sticker slots.** Each slot has a stable id
   (`F10`, `R22`, … see [data-model.md](./data-model.md)).
 - A slot is either **bound** to exactly one project or **unbound**. Unbound slots render as
-  intentional "reserved" tiles — neutral slate, low-emissive, a muted dot glyph, `aria-hidden` in the
-  list equivalent — and are not clickable. They read as empty placeholder cells, not as broken data.
+  blank face-coloured stickers with low emissive and no glyph, `aria-hidden` in the list equivalent,
+  and are not clickable. They keep the cube looking like a solved Rubik's cube, not like broken data.
 - Convention: **one face = one category** (e.g. front "Web", right "Open Source"), which makes the
   cube legible before any filtering. Up to 9 projects per face. The layout is data-driven, so a face
   may mix categories if the dataset says so; the category convention is a guideline, enforced only

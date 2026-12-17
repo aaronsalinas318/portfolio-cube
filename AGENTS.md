@@ -138,8 +138,8 @@ Step 1), plus the manual verification criteria written for that step.
   Drag over a sticker still orbits (no `stopPropagation`). Do not rely on R3F `onClick` for this.
 - **URL is state:** `?project=<slug>` and `?filter=<kind>:<value>` via `history.replaceState`, with
   `popstate` handling. No router. Invalid project slugs are normalised away, not 404'd.
-- **54 stickers always render.** Unbound slots are intentional "reserved" tiles: neutral, subtly
-  marked, never hoverable or clickable. Slot ids are `face + row + col` (`F00`…`L22`), typed as a
+- **54 stickers always render.** Unbound slots are "reserved" tiles: they keep their face colour
+  and stay blank so the cube always reads as a real, solved Rubik's cube, never hoverable or clickable. Slot ids are `face + row + col` (`F00`…`L22`), typed as a
   template literal so typos fail typecheck. Duplicate or invalid slot assignments must fail the build.
 - **Visual states** follow `docs/rubik-interaction.md` §5, precedence
   selected > hovered > filtered-out > featured/reserved > default. Per-frame animation values
@@ -173,8 +173,9 @@ CSS variables with no hex literals, the self-hosted Rubik variable font, preload
 weight rules, the pure data layer (`src/lib/projects/**`, `src/lib/filters.ts`) with 22 projects, the
 frozen 54-slot builder, validation and filter helpers, the server-rendered accessible shell with
 static filter chips and the grouped project list, and the client-only WebGL island rendering a static
-27-cubie cube with a single 896×1024 sticker atlas (project glyphs in Rubik 600, face palette
-fills/inks, corner/edge featured ring/notch, reserved dots), theme lighting, contact shadows, a WebGL
+27-cubie cube with a single 896×1024 sticker atlas (project glyphs in Rubik 600, classic Rubik
+face colours and contrast-checked inks, blank face-coloured reserved tiles, no gold sticker rings),
+theme lighting, contact shadows, a WebGL
 probe, error boundary and responsive fallbacks. Step 5 adds fine-pointer-only sticker hover with
 per-frame emissive/scale lerp, pointer cursor management, an aria-hidden viewport-clamped project
 tooltip and cleanup on pointer-down/canvas-leave/window-blur; reduced motion snaps the highlight

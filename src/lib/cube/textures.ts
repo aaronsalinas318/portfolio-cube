@@ -23,8 +23,6 @@ const GLYPH_FONT_SIZE = 56;
 const CELL_CORNER_RADIUS = 18;
 const CELL_INSET = 1;
 const RING_INSET = 7;
-const RESERVED_BORDER_INSET = 9;
-const RESERVED_DOT_RADIUS = 7;
 
 export type StickerCellKind = 'project-corner' | 'project-edge' | 'project-center' | 'reserved';
 export type StickerCellVariant = 'default' | 'filtered';
@@ -158,7 +156,7 @@ function drawCenterLogo(
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle =
-    cell.variant === 'filtered' ? tokens.stickerFilteredAccent : tokens.borderStrong;
+    cell.variant === 'filtered' ? tokens.stickerFilteredAccent : tokens.borderSubtle;
   ctx.stroke();
 
   const logoSize = 96;
@@ -185,22 +183,8 @@ function drawStickerCell(
   ctx.fill();
 
   if (cell.kind === 'reserved') {
-    drawRoundedRectPath(
-      ctx,
-      x + RESERVED_BORDER_INSET,
-      y + RESERVED_BORDER_INSET,
-      size - RESERVED_BORDER_INSET * 2,
-      size - RESERVED_BORDER_INSET * 2,
-      CELL_CORNER_RADIUS - 5,
-    );
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = tokens.borderSubtle;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(x + size / 2, y + size / 2, RESERVED_DOT_RADIUS, 0, Math.PI * 2);
-    ctx.fillStyle = cell.ink;
-    ctx.fill();
+    // Reserved stickers stay face-coloured so the cube always reads as a
+    // solved Rubik's cube; the blank face is the only reserved cue.
     ctx.restore();
     return;
   }
@@ -216,36 +200,6 @@ function drawStickerCell(
     );
     ctx.lineWidth = 3;
     ctx.strokeStyle = tokens.stickerFilteredAccent;
-    ctx.stroke();
-  } else if (cell.kind !== 'project-center') {
-    // A dark halo keeps the gold cue legible on every bright face.
-    const ringX = x + RING_INSET;
-    const ringY = y + RING_INSET;
-    const ringSize = size - RING_INSET * 2;
-    const ringRadius = CELL_CORNER_RADIUS - 4;
-
-    drawRoundedRectPath(ctx, ringX, ringY, ringSize, ringSize, ringRadius);
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = tokens.bgPrimary;
-    ctx.stroke();
-
-    drawRoundedRectPath(ctx, ringX, ringY, ringSize, ringSize, ringRadius);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = tokens.accentPrimary;
-    ctx.stroke();
-
-    // Small corner notch paired with the ring as the featured cue.
-    const notchInset = RING_INSET + 4;
-    const notchSize = 16;
-    ctx.beginPath();
-    ctx.moveTo(x + size - notchInset, y + notchInset);
-    ctx.lineTo(x + size - notchInset - notchSize, y + notchInset);
-    ctx.lineTo(x + size - notchInset, y + notchInset + notchSize);
-    ctx.closePath();
-    ctx.fillStyle = tokens.accentPrimary;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = tokens.bgPrimary;
     ctx.stroke();
   }
 
@@ -277,8 +231,10 @@ export function planStickerAtlas(
   const filteredSlotCellIndices: Array<number | null> = [];
 
   const cellIndexFor = (slot: StickerSlot, variant: StickerCellVariant): number => {
-    const category = slot.project?.category ?? 'reserved';
-    const baseKey = `${category}|${slot.glyph}|${slot.edgeType}`;
+    const baseKey =
+      slot.project === null
+        ? `reserved|${slot.face}`
+        : `${slot.project.category}|${slot.glyph}|${slot.edgeType}`;
     const key = variant === 'filtered' ? `${baseKey}|filtered` : baseKey;
     const existing = cellByKey.get(key);
     if (existing !== undefined) {
@@ -291,16 +247,8 @@ export function planStickerAtlas(
     }
 
     const filtered = variant === 'filtered';
-    const faceFill = slot.project
-      ? filtered
-        ? tokens.stickerReserved
-        : tokens.stickerPalette[slot.face]
-      : tokens.stickerReserved;
-    const faceInk = slot.project
-      ? filtered
-        ? tokens.textSecondary
-        : tokens.stickerInk[slot.face]
-      : tokens.textSecondary;
+    const faceFill = filtered ? tokens.stickerReserved : tokens.stickerPalette[slot.face];
+    const faceInk = filtered ? tokens.textSecondary : tokens.stickerInk[slot.face];
 
     cells.push({
       cellIndex,

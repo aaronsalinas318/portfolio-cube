@@ -51,25 +51,26 @@ match it; if a decision changes, this file is updated in the same commit.
 ## 3. Sticker texture atlas
 
 - Built once at island mount into a single `<canvas>` of 7 columns × 8 rows × 128 px = `896 × 1024`.
-- Cell content: face fill from `tokens.stickerPalette[face]`, a two-digit glyph whose ink is
-  `tokens.stickerInk[face]`, plus a thin gold ring and small corner notch on bound corners/edges for the
-  "featured" cue (bound centres have no ring; a dark halo keeps the gold cue legible on the gold Web
-  face). Glyph ink must meet ≥ 4.5:1 against its fill (`theming-and-design-system.md` §4.5).
+- Cell content: face fill from `tokens.stickerPalette[face]` and a two-digit glyph whose ink is
+  `tokens.stickerInk[face]`. Stickers carry no gold ring or corner notch, so every face reads as a
+  clean Rubik's cube face. Glyph ink must meet ≥ 4.5:1 against its fill
+  (`theming-and-design-system.md` §4.5).
 - Bound centre stickers on faces `F`, `U`, `R` and `B` carry face-level tech marks (React, Linux, Rust
-  and Nest from `public/logos/*.webp`) on a `bgPrimary` plate with a `borderStrong` stroke; faces `D`
-  and `L` keep their numbered glyph. A missing or undecodable logo falls back to the glyph without
-  aborting atlas construction.
+  and Nest from `public/logos/*.webp`) on a `bgPrimary` plate with a subtle `borderSubtle` stroke;
+  faces `D` and `L` keep their numbered glyph. A missing or undecodable logo falls back to the glyph
+  without aborting atlas construction.
 - Glyph typeface: **Rubik 600**. Before the first draw, `await document.fonts.load('600 128px Rubik')`
   (short timeout); draw at 56 px with weight 600 in
   `'Rubik', system-ui, -apple-system, sans-serif`, centre with `ctx.measureText()`, and use the same
   stack on timeout so the atlas never mixes faces. The canvas has a fixed CSS size, so a late font
   cannot shift layout.
-- Reserved cells: `stickerReserved` fill, `borderSubtle` inset border, single secondary-text dot, no glyph.
+- Reserved cells: face fill from `tokens.stickerPalette[face]`, blank (no glyph, border or dot), so
+  the cube still looks like a solved Rubik's cube even where no project exists.
 - Each bound project also has a grey filtered atlas variant (`stickerReserved` fill, `textSecondary`
   glyph, `stickerFilteredAccent` inset ring, dimmed logo when present).
-- Cached by `category|glyph|edgeType` for default cells and the same key plus `|filtered` for filtered
-  variants; at most 54 cells written, one texture upload (`texture.needsUpdate = true` once). Never one
-  `CanvasTexture` per sticker.
+- Cached by `category|glyph|edgeType` for bound default cells, `reserved|face` for blank reserved
+  cells, and the same key plus `|filtered` for filtered variants; at most 54 cells written, one
+  texture upload (`texture.needsUpdate = true` once). Never one `CanvasTexture` per sticker.
 - Implementation notes: `CanvasTexture` with `colorSpace = SRGBColorSpace`, `anisotropy` set from
   `gl.capabilities.getMaxAnisotropy()` capped at 4, `generateMipmaps = true`.
 
@@ -139,11 +140,11 @@ State precedence for a sticker: **selected > hovered > filtered-out > featured/r
 | State                  | Emissive (tint from `stickerEmissive`/rim tokens)                | Other                                                                           |
 | ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Default (bound)        | `0.05`                                                           | face fill from the atlas, rounded corners                                       |
-| Featured (corner/edge) | `0.09`                                                           | thin gold ring in the atlas cell                                                |
+| Featured (corner/edge) | `0.09`                                                           | face fill with no ring or notch                                                 |
 | Hovered                | `0.18`, lerp over 120 ms                                         | scale `1.035`, cursor `pointer`, tooltip with title + index                     |
 | Selected               | `0.26`, lerp over 160 ms, slight `+0.03` push-out along normal   | gold ring at full opacity; list row `aria-current="true"`                       |
 | Filtered out           | `0.0`, face fill desaturated (atlas variant)                     | non-interactive (no hover, no click), pointer cursor stays `grabbing`/`default` |
-| Reserved               | `0.0`                                                            | `stickerReserved` fill, muted dot, never interactive                            |
+| Reserved               | `0.0`                                                            | face fill, blank, never interactive                                             |
 
 Emissive stays at or below `0.3`: above that, ACES tone mapping pushes gold toward white and the
 dark glyph ink loses contrast. Full state colours and DOM counterparts live in
@@ -181,7 +182,8 @@ dark glyph ink loses contrast. Full state colours and DOM counterparts live in
   `?filter=tech:three-js`.
 - Chips live above the cube (below the heading) and also above the list on mobile.
 - Applying a filter: non-matching stickers get the "filtered out" state (still rendered, so the cube
-  keeps its silhouette), matching stickers keep full accent; reserved stickers stay reserved.
+  keeps its silhouette), matching stickers keep full accent; reserved stickers keep their face fill
+  and stay non-interactive.
 - Filtering while a project is selected: if the selected project stops matching, the selection remains
   open but the panel shows a "does not match the active filter" hint with a "Clear filter" action.
   (Alternative — auto-closing — was rejected as jarring and it would silently discard a shareable URL.)

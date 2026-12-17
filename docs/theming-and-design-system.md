@@ -211,7 +211,7 @@ These are authored in the theme file (not computed at runtime) so a designer can
 | `stickerHoverRim`       | `#D7B25E` | Hover ring and hover emissive tint                             |
 | `stickerSelectedRim`    | `#D7B25E` | Selection ring and emissive tint (same gold, higher intensity) |
 | `stickerFilteredAccent` | `#4F452E` | Desaturated accent for filtered-out outline and list badge     |
-| `stickerReserved`       | `#2E303A` | Reserved tile fill, muted dot                                  |
+| `stickerReserved`       | `#2E303A` | Filtered-out tile fill; reserved tiles keep their face colour  |
 
 Material constants: `cubeCoreRoughness 0.55`, `cubeCoreMetalness 0.12`, `stickerRoughness 0.62`,
 `stickerMetalness 0.0`, `stickerEnvMapIntensity 0.35`.
@@ -260,8 +260,10 @@ Rules:
   selection ring.
 - The list repeats the same fill per category chip, so the cube and the list agree.
 - The atlas reads `stickerInk[face]`; no glyph colour is chosen inside `textures.ts`.
-- Centre tech marks sit on a `bgPrimary` plate with a `borderStrong` stroke; filtered variants use
-  the dimmed `stickerFilteredAccent` border instead. No logo colour is introduced into UI CSS.
+- Centre tech marks sit on a `bgPrimary` plate with a subtle `borderSubtle` stroke; filtered variants
+  use the dimmed `stickerFilteredAccent` border instead. No logo colour is introduced into UI CSS.
+- Stickers carry no gold ring or corner notch. Reserved slots keep their face fill and stay blank
+  (no glyph, border or dot), so the 54 stickers always look like a solved Rubik's cube.
 
 ---
 
@@ -446,12 +448,12 @@ State precedence: **selected > hovered > filtered out > featured/reserved > defa
 | State                      | DOM (list, chips, panel)                                                                      | Sticker (3D)                                                                          |
 | -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Default                    | Copy on `--color-bg-primary` / `--color-bg-surface`; `--color-border-subtle` hairline         | Face fill, emissive `0.05`                                                            |
-| Featured                   | Small gold corner notch in the glyph, no extra colour                                         | Thin gold ring in the atlas cell, emissive `0.09`                                     |
+| Featured                   | Small gold corner notch in the glyph, no extra colour                                         | Face fill only (no ring or notch), emissive `0.09`                                    |
 | Hovered                    | `--color-bg-surface-raised`, gold 1 px border, gold label                                     | `stickerHoverRim`, emissive `0.18`, scale `1.035`                                     |
 | Selected                   | Gold left rule + `aria-current="true"`, gold focus ring, panel border `--color-border-strong` | `stickerSelectedRim` at full opacity, emissive `0.26`, `+0.03` push-out               |
 | Filtered out               | 45% opacity + `--color-border-subtle` only; chip stays readable                               | Face fill desaturated, `stickerFilteredAccent` outline, emissive `0`, not interactive |
 | Active filter chip         | Crimson fill `--color-accent-secondary` + cream text, `aria-pressed="true"`                   | Matching stickers keep full fill; others filtered out                                 |
-| Reserved                   | Muted-dot list placeholder, no link                                                           | `stickerReserved` fill, inset border, muted dot, never interactive                    |
+| Reserved                   | Muted-dot list placeholder, no link                                                           | Face fill, blank (no glyph or dot), emissive `0`, never interactive                  |
 | Error (WebGL/context lost) | `--color-bg-surface` panel, crimson 2 px left border, cream text                              | Canvas replaced by fallback copy                                                      |
 
 - Gold means **“this is the thing”**: focus, hover, selection.
