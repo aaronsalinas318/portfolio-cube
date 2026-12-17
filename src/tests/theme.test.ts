@@ -187,12 +187,12 @@ describe('CSS bridge', () => {
       '--color-text-secondary': '#A3A8B4',
       '--color-accent-primary': '#D7B25E',
       '--color-accent-secondary': '#A83241',
-      '--cat-web': '#D7B25E',
-      '--cat-open-source': '#FBF3DA',
-      '--cat-three-d': '#A83241',
-      '--cat-tooling': '#A3A8B4',
-      '--cat-design': '#E7CF96',
-      '--cat-experiment': '#7C2A35',
+      '--cat-web': '#009E60',
+      '--cat-open-source': '#C41E3A',
+      '--cat-three-d': '#FF5800',
+      '--cat-tooling': '#F5F2EA',
+      '--cat-design': '#F2D024',
+      '--cat-experiment': '#0046AD',
     });
   });
 

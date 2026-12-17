@@ -238,22 +238,24 @@ with the lighting data so it can be tuned per theme.
 
 ### 4.5 Face palette
 
-One face = one category, one fill per face, one checked ink per fill. Hue is a secondary cue; the glyph
-and the two-letter category mark carry identity.
+One face = one category, one fill per face, one checked ink per fill. The cube uses the classic
+Rubik's cube colour scheme — white top, yellow bottom, green front, blue back, red right, orange
+left — so the 3D object reads immediately as a real cube. Hue is a secondary cue; the glyph and the
+category mark carry identity.
 
 | Face | Category      | CSS variable        | Fill      | `stickerInk` | Contrast |
 | ---- | ------------- | ------------------- | --------- | ------------ | -------- |
-| `F`  | Web           | `--cat-web`         | `#D7B25E` | `#0B0C0E`    | 9.71:1   |
-| `R`  | Open source   | `--cat-open-source` | `#FBF3DA` | `#0B0C0E`    | 17.64:1  |
-| `L`  | 3D / graphics | `--cat-three-d`     | `#A83241` | `#FBF3DA`    | 5.92:1   |
-| `U`  | Tooling       | `--cat-tooling`     | `#A3A8B4` | `#0B0C0E`    | 8.22:1   |
-| `D`  | Design        | `--cat-design`      | `#E7CF96` | `#0B0C0E`    | 12.83:1  |
-| `B`  | Experiment    | `--cat-experiment`  | `#7C2A35` | `#FBF3DA`    | 8.45:1   |
+| `F`  | Web           | `--cat-web`         | `#009E60` | `#0B0C0E`    | 5.65:1   |
+| `R`  | Open source   | `--cat-open-source` | `#C41E3A` | `#FBF3DA`    | 5.27:1   |
+| `L`  | 3D / graphics | `--cat-three-d`     | `#FF5800` | `#0B0C0E`    | 6.19:1   |
+| `U`  | Tooling       | `--cat-tooling`     | `#F5F2EA` | `#0B0C0E`    | 17.49:1  |
+| `D`  | Design        | `--cat-design`      | `#F2D024` | `#0B0C0E`    | 12.88:1  |
+| `B`  | Experiment    | `--cat-experiment`  | `#0046AD` | `#FBF3DA`    | 7.64:1   |
 
 Rules:
 
 - Category colour never replaces the accent state. Gold and crimson sit **on top of** the face fill, so
-  selection still reads on a warm or crimson face.
+  selection still reads on green, red, orange, blue, yellow or white.
 - Face fills are rendered with high roughness and no specular sheen, so they never compete with the gold
   selection ring.
 - The list repeats the same fill per category chip, so the cube and the list agree.

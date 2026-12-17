@@ -218,7 +218,7 @@ function drawStickerCell(
     ctx.strokeStyle = tokens.stickerFilteredAccent;
     ctx.stroke();
   } else if (cell.kind !== 'project-center') {
-    // A dark halo keeps the gold cue legible on the gold Web face too.
+    // A dark halo keeps the gold cue legible on every bright face.
     const ringX = x + RING_INSET;
     const ringY = y + RING_INSET;
     const ringSize = size - RING_INSET * 2;
