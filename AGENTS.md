@@ -166,13 +166,11 @@ sequence is the review artefact.
 
 ## 9. Current status
 
-Step 0 complete: Astro + React + TypeScript scaffold, pinned dependencies, ESLint/Prettier/Vitest,
-and an empty shell that builds. The theme is documented in
-`docs/theming-and-design-system.md` but **not implemented yet**: `src/theme/**` does not exist and
-`global.css` still holds placeholder colours. Step 0b
-(`feat(theme): add typed theme system with editorial obsidian and gold palette`) builds the typed theme
-system and CSS bridge; Step 0c (`feat(type): add self-hosted Rubik primary typeface`) adds the Rubik
-font, preload and font stacks; Step 1 follows. No portfolio features yet.
+Steps 0 and 0b complete: Astro + React + TypeScript scaffold with pinned dependencies,
+ESLint/Prettier/Vitest, and the typed theme system (`src/theme/**`) with the Editorial Obsidian & Gold
+preset, SSR CSS-variable bridge, runtime store/provider, and `global.css` consuming CSS variables with
+no hex literals. Step 0c (`feat(type): add self-hosted Rubik primary typeface`) adds the Rubik font,
+preload and font stacks; Step 1 follows. No portfolio features yet.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.

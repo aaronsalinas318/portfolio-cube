@@ -1,5 +1,7 @@
 ---
 import '@/styles/global.css';
+import { themeToCssText } from '@/theme/css';
+import { ACTIVE_THEME } from '@/theme/registry';
 
 interface Props {
   title: string;
@@ -7,6 +9,7 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
+const themeCss = themeToCssText(ACTIVE_THEME);
 ---
 
 <!doctype html>
@@ -17,6 +20,7 @@ const { title, description } = Astro.props;
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style is:inline set:html={themeCss} />
     <title>{title}</title>
   </head>
   <body>
