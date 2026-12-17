@@ -20,18 +20,22 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 
 ## Current state
 
-- Branch `master`, seven local commits: `first commit`,
+- Branch `master`, eight local commits: `first commit`,
   `docs: add design docs, implementation plan and agent brief`,
   `chore: scaffold astro react app with typescript, eslint and vitest`, `doc: theme`,
   `docs: Rubiks font`, `feat(theme): add typed theme system with editorial obsidian and gold palette`,
-  and `feat(type): add self-hosted Rubik primary typeface`. Nothing pushed.
-- Astro 7.5.1 + React 19.3.1 scaffold builds; `check`, `lint`, `test` and `build` pass. No portfolio
+  `feat(type): add self-hosted Rubik primary typeface`, and
+  `feat(data): model portfolio projects and map them to cube sticker slots`. Nothing pushed.
+- Astro 7.5.1 + React 19.3.1 scaffold builds; `check`, `lint`, `test` and `build` pass. No UI
   features yet.
 - The typed theme system lives in `src/theme/**` with the Editorial Obsidian & Gold preset, SSR CSS
   bridge, runtime store/provider and tests; `global.css` consumes CSS variables only.
 - **Rubik** is self-hosted from `public/fonts/rubik-latin-wght-normal.woff2` with its OFL licence,
   preloaded in `BaseLayout`, declared with `font-display: optional`, and used through the
   `--font-display` / `--font-sans` stacks.
+- The pure data layer lives in `src/lib/projects/**`: 22 validated projects in slot order, a frozen
+  54-slot builder, lookup/adjacency accessors and `src/lib/filters.ts` for filter predicates, tags and
+  token encoding/decoding. Covered by `slots.test.ts` and `filters.test.ts` (39 tests total).
 - Node `v26.13.1`, npm `11.20.0`.
 
 ## Stack snapshot (verified against the npm registry on 2026-12-11)

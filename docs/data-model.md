@@ -16,7 +16,7 @@ export interface Project {
   title: string;
   /** One sentence, shown on hover tooltip and as the panel subtitle. */
   summary: string;
-  /** 2–4 paragraphs, plain text or minimal markdown rendered as paragraphs. */
+  /** 1–4 paragraphs, plain text rendered as paragraphs. */
   description: string[];
   year: number;
   category: ProjectCategory;

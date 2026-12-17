@@ -166,11 +166,13 @@ sequence is the review artefact.
 
 ## 9. Current status
 
-Steps 0, 0b and 0c complete: Astro + React + TypeScript scaffold with pinned dependencies,
+Steps 0, 0b, 0c and 1 complete: Astro + React + TypeScript scaffold with pinned dependencies,
 ESLint/Prettier/Vitest, the typed theme system (`src/theme/**`) with the Editorial Obsidian & Gold
 preset, SSR CSS-variable bridge, runtime store/provider, and `global.css` consuming CSS variables with
-no hex literals, plus the self-hosted Rubik variable font, preload, `@font-face` and weight rules.
-Step 1 follows. No portfolio features yet.
+no hex literals, the self-hosted Rubik variable font, preload, `@font-face` and weight rules, and the
+pure data layer (`src/lib/projects/**`, `src/lib/filters.ts`) with 22 projects, the frozen 54-slot
+builder, validation and filter helpers. Step 2 (static accessible shell and project list) follows. No
+UI features yet.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.
