@@ -192,6 +192,11 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
 
   const slots = getSlots();
   const [hoveredStickerId, setHoveredStickerId] = useState<StickerId | null>(null);
+  const [canvasElement, setCanvasElement] = useState<HTMLCanvasElement | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [sceneKey, setSceneKey] = useState(0);
+  const autoRestoreAttemptedRef = useRef(false);
+  const autoRestoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(() => readProjectSlug());
   const [filter, setFilter] = useState<ProjectFilter | null>(() => readFilter());
   const [orbiting, setOrbiting] = useState(false);
@@ -340,6 +345,12 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
     setResetSignal((count) => count + 1);
   }, []);
 
+  const remountScene = useCallback(() => {
+    setContextLost(false);
+    setCanvasElement(null);
+    setSceneKey((key) => key + 1);
+  }, []);
+
   const handleStageKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
       if (event.key !== 'r' && event.key !== 'R') {
@@ -461,6 +472,68 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
   }, [hoveredStickerId, orbiting]);
 
   useEffect(() => {
+    if (!canvasElement) {
+      return;
+    }
+
+    const handleContextLost = (event: Event): void => {
+      event.preventDefault();
+      setContextLost(true);
+    };
+    const handleContextRestored = (): void => {
+      if (autoRestoreTimerRef.current !== null) {
+        clearTimeout(autoRestoreTimerRef.current);
+        autoRestoreTimerRef.current = null;
+      }
+      setContextLost(false);
+    };
+
+    canvasElement.addEventListener('webglcontextlost', handleContextLost);
+    canvasElement.addEventListener('webglcontextrestored', handleContextRestored);
+    return () => {
+      canvasElement.removeEventListener('webglcontextlost', handleContextLost);
+      canvasElement.removeEventListener('webglcontextrestored', handleContextRestored);
+    };
+  }, [canvasElement]);
+
+  useEffect(() => {
+    if (!contextLost || autoRestoreAttemptedRef.current) {
+      return;
+    }
+
+    autoRestoreAttemptedRef.current = true;
+    const canvas = canvasElement;
+    autoRestoreTimerRef.current = setTimeout(() => {
+      autoRestoreTimerRef.current = null;
+      if (!canvas) {
+        remountScene();
+        return;
+      }
+
+      const context = (canvas.getContext('webgl2') ??
+        canvas.getContext('webgl') ??
+        canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+      const loseContext = context?.getExtension('WEBGL_lose_context');
+      if (loseContext && typeof loseContext.restoreContext === 'function') {
+        try {
+          loseContext.restoreContext();
+          return;
+        } catch {
+          // Fall through to a single canvas remount.
+        }
+      }
+      remountScene();
+    }, 1000);
+
+    return () => {
+      if (autoRestoreTimerRef.current !== null) {
+        clearTimeout(autoRestoreTimerRef.current);
+        autoRestoreTimerRef.current = null;
+      }
+    };
+  }, [canvasElement, contextLost, remountScene]);
+
+  useEffect(() => {
     if (!showCanvas) {
       return;
     }
@@ -565,12 +638,16 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
                   onPointerLeave={clearHover}
                 >
                   <Canvas
+                    key={sceneKey}
+                    frameloop={contextLost ? 'never' : 'always'}
                     dpr={[1, 2]}
                     camera={{ fov: 38, position: [4.6, 3.92, 6.22] }}
                     gl={{ alpha: true }}
                     onCreated={({ gl }) => {
                       gl.toneMapping = ACESFilmicToneMapping;
                       gl.toneMappingExposure = 1.05;
+                      setCanvasElement(gl.domElement);
+                      setContextLost(false);
                     }}
                   >
                     <CubeScene
@@ -588,9 +665,21 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
                     />
                   </Canvas>
                 </div>
-                <button type="button" className="cube-reset" onClick={handleResetView}>
-                  Reset view
-                </button>
+                {contextLost ? (
+                  <div className="cube-notice" role="status">
+                    <p className="cube-notice__title">3D view paused</p>
+                    <p className="cube-notice__message">
+                      The browser released the WebGL context. Your project list below still works.
+                    </p>
+                    <button type="button" className="cube-notice__retry" onClick={remountScene}>
+                      Reload 3D view
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" className="cube-reset" onClick={handleResetView}>
+                    Reset view
+                  </button>
+                )}
               </div>
               {hoveredSlot?.project ? (
                 <ProjectTooltip
