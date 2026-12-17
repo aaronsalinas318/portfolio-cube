@@ -16,14 +16,17 @@ import { ACESFilmicToneMapping, getConsoleFunction, setConsoleFunction } from 't
 
 import { PROJECT_SELECT_EVENT } from '@/lib/events';
 import { createGestureTracker, type PointerSample } from '@/lib/cube/pointer';
+import { isFilteredOut, isSameFilter, type ProjectFilter } from '@/lib/filters';
 import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/motion';
 import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
 import { getProjectBySlug, getSlots } from '@/lib/projects';
 import type { StickerId } from '@/lib/projects/types';
 import {
   onUrlChange,
+  readFilter,
+  readPortfolioUrlState,
   readProjectSlug,
-  readProjectUrlState,
+  writeFilter,
   writeProjectSlug,
 } from '@/lib/url-state';
 import { supportsWebGL } from '@/lib/webgl';
@@ -183,6 +186,7 @@ export default function PortfolioCube() {
   const slots = getSlots();
   const [hoveredStickerId, setHoveredStickerId] = useState<StickerId | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(() => readProjectSlug());
+  const [filter, setFilter] = useState<ProjectFilter | null>(() => readFilter());
   const [orbiting, setOrbiting] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [tracker] = useState(() => createGestureTracker());
@@ -225,14 +229,29 @@ export default function PortfolioCube() {
     setHoveredStickerId(null);
   }, []);
 
-  const applyUrlSelection = useCallback(() => {
-    const state = readProjectUrlState();
-    if (state.invalid) {
+  const applyUrlState = useCallback(() => {
+    const state = readPortfolioUrlState();
+    if (state.invalidProject) {
       writeProjectSlug(null);
     }
-    selectedSlugRef.current = state.slug;
-    setSelectedSlug(state.slug);
-  }, []);
+    if (state.invalidFilter) {
+      writeFilter(null);
+    }
+
+    const nextSlug = state.invalidProject ? null : state.slug;
+    const nextFilter = state.invalidFilter ? null : state.filter;
+
+    clearHover();
+    pendingStickerRef.current = null;
+    gestureTargetRef.current = null;
+    tracker.cancel();
+
+    if (selectedSlugRef.current !== nextSlug) {
+      selectedSlugRef.current = nextSlug;
+      setSelectedSlug(nextSlug);
+    }
+    setFilter((current) => (isSameFilter(current, nextFilter) ? current : nextFilter));
+  }, [clearHover, tracker]);
 
   const selectProject = useCallback((slug: string | null, trigger?: HTMLElement | null) => {
     const wasOpen = selectedSlugRef.current !== null;
@@ -255,6 +274,10 @@ export default function PortfolioCube() {
     [selectProject],
   );
 
+  const handleClearFilter = useCallback(() => {
+    writeFilter(null);
+  }, []);
+
   const handleStickerPointerDown = useCallback<StickerPointerDown>(
     (stickerId, sample) => {
       tracker.down(sample);
@@ -267,14 +290,22 @@ export default function PortfolioCube() {
 
   const handleSurfacePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      pointerDownTriggerRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      clearHover();
-      stageRef.current?.focus({ preventScroll: true });
-
       const sample = toPointerSample(event);
       const target = pendingStickerRef.current;
       pendingStickerRef.current = null;
+      const targetSlot = target === null ? null : slots.find((slot) => slot.id === target);
+      const targetIsFiltered =
+        targetSlot?.project != null && isFilteredOut(targetSlot.project, filter);
+
+      // A tap or drag that starts on a filtered sticker is still handled for
+      // gesture tracking, but must not move focus away from an open panel.
+      if (!targetIsFiltered) {
+        pointerDownTriggerRef.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        clearHover();
+        stageRef.current?.focus({ preventScroll: true });
+      }
+
       tracker.down(sample);
 
       if (!tracker.isTracking()) {
@@ -286,7 +317,7 @@ export default function PortfolioCube() {
         gestureTargetRef.current = target;
       }
     },
-    [clearHover, tracker],
+    [clearHover, filter, slots, tracker],
   );
 
   const handleOrbitStart = useCallback(() => {
@@ -316,12 +347,15 @@ export default function PortfolioCube() {
   );
 
   useEffect(() => {
-    const initialState = readProjectUrlState();
-    if (initialState.invalid) {
+    const initialState = readPortfolioUrlState();
+    if (initialState.invalidProject) {
       writeProjectSlug(null);
     }
-    return onUrlChange(applyUrlSelection);
-  }, [applyUrlSelection]);
+    if (initialState.invalidFilter) {
+      writeFilter(null);
+    }
+    return onUrlChange(applyUrlState);
+  }, [applyUrlState]);
 
   useEffect(() => {
     const handleSelectProject = (event: Event): void => {
@@ -387,7 +421,7 @@ export default function PortfolioCube() {
 
     const trigger = triggerRef.current;
     triggerRef.current = null;
-    if (trigger?.isConnected) {
+    if (trigger?.isConnected && !trigger.closest('[hidden]')) {
       trigger.focus({ preventScroll: true });
       return;
     }
@@ -395,8 +429,19 @@ export default function PortfolioCube() {
     const cards = Array.from(
       document.querySelectorAll<HTMLAnchorElement>('a.project-card[data-project-slug]'),
     );
-    const fallback = cards.find((card) => card.dataset.projectSlug === previous);
-    fallback?.focus({ preventScroll: true });
+    const fallback = cards.find(
+      (card) => card.dataset.projectSlug === previous && !card.closest('[hidden]'),
+    );
+    if (fallback) {
+      fallback.focus({ preventScroll: true });
+      return;
+    }
+
+    // The trigger can be hidden by the active filter; fall back to the filter
+    // controls so focus never drops to the document body.
+    document
+      .querySelector<HTMLButtonElement>('[data-filter-bar] button[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
   }, [selectedSlug]);
 
   useEffect(() => {
@@ -429,7 +474,7 @@ export default function PortfolioCube() {
 
       if (target !== null) {
         const slot = slots.find((candidate) => candidate.id === target);
-        if (slot?.project) {
+        if (slot?.project && !isFilteredOut(slot.project, filter)) {
           selectProject(slot.project.slug, trigger);
         }
         return;
@@ -469,7 +514,7 @@ export default function PortfolioCube() {
       pointerDownTriggerRef.current = null;
       clearHover();
     };
-  }, [clearHover, selectProject, showCanvas, slots, tracker]);
+  }, [clearHover, filter, selectProject, showCanvas, slots, tracker]);
 
   const hoveredSlot =
     hoveredStickerId === null ? null : (slots.find((slot) => slot.id === hoveredStickerId) ?? null);
@@ -519,6 +564,7 @@ export default function PortfolioCube() {
                       reducedMotion={reducedMotion}
                       resetSignal={resetSignal}
                       panelNudge={panelNudge}
+                      filter={filter}
                       selectedStickerId={selectedStickerId}
                       onHoverStart={handleHoverStart}
                       onHoverEnd={handleHoverEnd}
@@ -541,6 +587,8 @@ export default function PortfolioCube() {
         {selectedProject ? (
           <ProjectDetailPanel
             project={selectedProject}
+            activeFilter={filter}
+            onClearFilter={handleClearFilter}
             onClose={handleClosePanel}
             onNavigate={handlePanelNavigate}
           />

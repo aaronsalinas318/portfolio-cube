@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -57,19 +60,27 @@ describe('sticker atlas layout', () => {
 });
 
 describe('planStickerAtlas', () => {
-  it('assigns one cell index per slot and fits inside the atlas', () => {
+  it('assigns one default and filtered cell index per slot and fits inside the atlas', () => {
     const slots = getSlots();
     const plan = planStickerAtlas(slots, tokens);
 
     expect(plan.slotCellIndices).toHaveLength(54);
+    expect(plan.filteredSlotCellIndices).toHaveLength(54);
     expect(plan.cells.length).toBeLessThanOrEqual(ATLAS_CELL_COUNT);
     expect(plan.cells.length).toBeLessThan(54);
     expect(
       plan.cells.every((cell) => cell.cellIndex >= 0 && cell.cellIndex < ATLAS_CELL_COUNT),
     ).toBe(true);
+    expect(
+      slots.every((slot, index) =>
+        slot.project
+          ? plan.filteredSlotCellIndices[index] !== null
+          : plan.filteredSlotCellIndices[index] === null,
+      ),
+    ).toBe(true);
   });
 
-  it('caches cells by category|glyph|edgeType so equal reserved cells are shared', () => {
+  it('caches default and filtered cells so equal cells are shared', () => {
     const slots = getSlots();
     const plan = planStickerAtlas(slots, tokens);
 
@@ -89,10 +100,18 @@ describe('planStickerAtlas', () => {
     const cornerReservedKey = plan.cells.find((cell) => cell.key === 'reserved||corner');
     expect(cornerReservedKey).toMatchObject({
       kind: 'reserved',
+      variant: 'default',
       glyph: '',
+      logo: null,
       fill: tokens.stickerReserved,
       ink: tokens.textSecondary,
     });
+    expect(plan.filteredSlotCellIndices.every((cellIndex) => cellIndex === null)).toBe(false);
+    expect(
+      slots.every((slot, index) =>
+        slot.project ? plan.filteredSlotCellIndices[index] !== null : true,
+      ),
+    ).toBe(true);
   });
 
   it('draws project glyphs with face fill and checked ink', () => {
@@ -100,7 +119,9 @@ describe('planStickerAtlas', () => {
     const slots = getSlots();
     const plan = planStickerAtlas(slots, tokens);
 
-    const projectCells = plan.cells.filter((cell) => cell.kind !== 'reserved');
+    const projectCells = plan.cells.filter(
+      (cell) => cell.kind !== 'reserved' && cell.variant === 'default',
+    );
     expect(projectCells).toHaveLength(projects.length);
 
     const glyphs = projectCells.map((cell) => cell.glyph);
@@ -117,15 +138,53 @@ describe('planStickerAtlas', () => {
       expect(cell?.fill).toBe(tokens.stickerPalette[slot.face]);
       expect(cell?.ink).toBe(tokens.stickerInk[slot.face]);
       expect(cell?.kind).toBe(`project-${slot.edgeType}`);
+      expect(cell?.variant).toBe('default');
+
+      const filteredIndex = plan.filteredSlotCellIndices[index];
+      expect(filteredIndex).not.toBeNull();
+      const filteredCell = plan.cells[filteredIndex ?? -1];
+      expect(filteredCell).toMatchObject({
+        kind: `project-${slot.edgeType}`,
+        variant: 'filtered',
+        glyph: slot.glyph,
+        fill: tokens.stickerReserved,
+        ink: tokens.textSecondary,
+        logo: cell?.logo,
+      });
+      expect(filteredCell?.key).toBe(`${cell?.key}|filtered`);
+    }
+  });
+
+  it('assigns the four supplied logos only to their configured centre stickers', () => {
+    const slots = getSlots();
+    const plan = planStickerAtlas(slots, tokens);
+    const logoCells = plan.cells.filter((cell) => cell.logo !== null);
+
+    expect(new Set(logoCells.map((cell) => cell.logo))).toEqual(
+      new Set(['/logos/linux.webp', '/logos/nest.webp', '/logos/react.webp', '/logos/rust.webp']),
+    );
+    expect(logoCells.every((cell) => cell.kind === 'project-center')).toBe(true);
+    expect(
+      plan.cells
+        .filter((cell) => cell.kind !== 'project-center')
+        .every((cell) => cell.logo === null),
+    ).toBe(true);
+
+    for (const logo of new Set(logoCells.flatMap((cell) => (cell.logo ? [cell.logo] : [])))) {
+      expect(existsSync(resolve(process.cwd(), 'public', logo.replace(/^\//, '')))).toBe(true);
     }
   });
 
   it('marks project corners and edges as featured cell art, not centres', () => {
     const slots = getSlots();
     const plan = planStickerAtlas(slots, tokens);
-    const projectCells = plan.cells.filter((cell) => cell.kind !== 'reserved');
+    const projectCells = plan.cells.filter(
+      (cell) => cell.kind !== 'reserved' && cell.variant === 'default',
+    );
+    const filteredProjectCells = plan.cells.filter((cell) => cell.variant === 'filtered');
 
     expect(projectCells.filter((cell) => cell.kind === 'project-center')).toHaveLength(6);
+    expect(filteredProjectCells.filter((cell) => cell.kind === 'project-center')).toHaveLength(6);
     expect(projectCells.some((cell) => cell.kind === 'project-edge')).toBe(true);
     expect(projectCells.some((cell) => cell.kind === 'project-corner')).toBe(true);
   });

@@ -1,5 +1,5 @@
 ---
-import FilterBar from '@/components/FilterBar.astro';
+import FilterBar from '@/components/FilterBar';
 import PortfolioCube from '@/components/PortfolioCube';
 import ProjectList from '@/components/ProjectList';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -53,5 +53,6 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
 </BaseLayout>
 
 <script>
+  import '@/scripts/filter-ui';
   import '@/scripts/project-list';
 </script>

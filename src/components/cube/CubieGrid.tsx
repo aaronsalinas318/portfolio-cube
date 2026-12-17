@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+import { isFilteredOut, type ProjectFilter } from '@/lib/filters';
 import { CUBIE_RADIUS, CUBIE_SIZE, stickerTransform } from '@/lib/cube/geometry';
 import {
   disposeCachedStickerAtlas,
@@ -40,6 +41,7 @@ interface CubieGridProps {
   themeId: string;
   finePointer: boolean;
   reducedMotion: boolean;
+  filter: ProjectFilter | null;
   selectedStickerId: StickerId | null;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
@@ -52,6 +54,7 @@ export default function CubieGrid({
   themeId,
   finePointer,
   reducedMotion,
+  filter,
   selectedStickerId,
   onHoverStart,
   onHoverEnd,
@@ -115,6 +118,7 @@ export default function CubieGrid({
                 finePointer={finePointer}
                 reducedMotion={reducedMotion}
                 selected={slot.id === selectedStickerId}
+                filtered={slot.project !== null && isFilteredOut(slot.project, filter)}
                 onHoverStart={onHoverStart}
                 onHoverEnd={onHoverEnd}
                 onPointerDown={onPointerDown}

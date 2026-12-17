@@ -258,6 +258,8 @@ Rules:
   selection ring.
 - The list repeats the same fill per category chip, so the cube and the list agree.
 - The atlas reads `stickerInk[face]`; no glyph colour is chosen inside `textures.ts`.
+- Centre tech marks sit on a `bgPrimary` plate with a `borderStrong` stroke; filtered variants use
+  the dimmed `stickerFilteredAccent` border instead. No logo colour is introduced into UI CSS.
 
 ---
 

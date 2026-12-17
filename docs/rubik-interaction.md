@@ -55,14 +55,21 @@ match it; if a decision changes, this file is updated in the same commit.
   `tokens.stickerInk[face]`, plus a thin gold ring and small corner notch on bound corners/edges for the
   "featured" cue (bound centres have no ring; a dark halo keeps the gold cue legible on the gold Web
   face). Glyph ink must meet ≥ 4.5:1 against its fill (`theming-and-design-system.md` §4.5).
+- Bound centre stickers on faces `F`, `U`, `R` and `B` carry face-level tech marks (React, Linux, Rust
+  and Nest from `public/logos/*.webp`) on a `bgPrimary` plate with a `borderStrong` stroke; faces `D`
+  and `L` keep their numbered glyph. A missing or undecodable logo falls back to the glyph without
+  aborting atlas construction.
 - Glyph typeface: **Rubik 600**. Before the first draw, `await document.fonts.load('600 128px Rubik')`
   (short timeout); draw at 56 px with weight 600 in
   `'Rubik', system-ui, -apple-system, sans-serif`, centre with `ctx.measureText()`, and use the same
   stack on timeout so the atlas never mixes faces. The canvas has a fixed CSS size, so a late font
   cannot shift layout.
 - Reserved cells: `stickerReserved` fill, `borderSubtle` inset border, single secondary-text dot, no glyph.
-- Cached by `category|glyph|edgeType`; at most 54 cells written, one texture upload
-  (`texture.needsUpdate = true` once). Never one `CanvasTexture` per sticker.
+- Each bound project also has a grey filtered atlas variant (`stickerReserved` fill, `textSecondary`
+  glyph, `stickerFilteredAccent` inset ring, dimmed logo when present).
+- Cached by `category|glyph|edgeType` for default cells and the same key plus `|filtered` for filtered
+  variants; at most 54 cells written, one texture upload (`texture.needsUpdate = true` once). Never one
+  `CanvasTexture` per sticker.
 - Implementation notes: `CanvasTexture` with `colorSpace = SRGBColorSpace`, `anisotropy` set from
   `gl.capabilities.getMaxAnisotropy()` capped at 4, `generateMipmaps = true`.
 
@@ -178,9 +185,12 @@ dark glyph ink loses contrast. Full state colours and DOM counterparts live in
 - Filtering while a project is selected: if the selected project stops matching, the selection remains
   open but the panel shows a "does not match the active filter" hint with a "Clear filter" action.
   (Alternative — auto-closing — was rejected as jarring and it would silently discard a shareable URL.)
-- The list filters with the same predicate (`lib/filters.ts`) so the two views never disagree; a
-  count announcement goes through `aria-live="polite"`.
+- The list filters with the same predicate (`lib/filters.ts`) so the two views never disagree; the
+  single count announcement lives in the shared filter bar's `aria-live="polite"` status and updates
+  only when the count changes, so it still works without WebGL.
 - "All" chip clears the filter and the query parameter.
+- Below 768 px the filter bar sticks to the top of the viewport with horizontally scrollable chip rows
+  so it stays compact while browsing the list.
 
 ## 8. Mobile, keyboard, fallback
 

@@ -3,6 +3,8 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace }
 import type { StickerSlot } from '@/lib/projects/types';
 import type { ThemeTokens } from '@/theme/types';
 
+import { getCenterLogoForSlot } from './logos';
+
 import {
   ATLAS_CELL_COUNT,
   ATLAS_CELL_SIZE,
@@ -25,25 +27,30 @@ const RESERVED_BORDER_INSET = 9;
 const RESERVED_DOT_RADIUS = 7;
 
 export type StickerCellKind = 'project-corner' | 'project-edge' | 'project-center' | 'reserved';
+export type StickerCellVariant = 'default' | 'filtered';
 
 export interface StickerAtlasCell {
   cellIndex: number;
   key: string;
   kind: StickerCellKind;
+  variant: StickerCellVariant;
   fill: string;
   ink: string;
   glyph: string;
+  logo: string | null;
 }
 
 export interface StickerAtlasPlan {
   cells: StickerAtlasCell[];
-  /** Slot index (0..53, `StickerSlot[]` order) to atlas cell index. */
+  /** Slot index (0..53, `StickerSlot[]` order) to default atlas cell index. */
   slotCellIndices: number[];
+  /** Slot index to filtered atlas cell index, or null for reserved slots. */
+  filteredSlotCellIndices: Array<number | null>;
 }
 
 export interface StickerAtlas {
   texture: CanvasTexture;
-  uvFor(stickerIndex: number): AtlasUv;
+  uvFor(stickerIndex: number, filtered?: boolean): AtlasUv;
   dispose(): void;
 }
 
@@ -113,10 +120,60 @@ function drawCenteredGlyph(
   ctx.restore();
 }
 
+function drawContainedImage(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const width = image.naturalWidth || size;
+  const height = image.naturalHeight || size;
+  const scale = Math.min(size / width, size / height);
+  const drawWidth = width * scale;
+  const drawHeight = height * scale;
+
+  ctx.drawImage(
+    image,
+    x + (size - drawWidth) / 2,
+    y + (size - drawHeight) / 2,
+    drawWidth,
+    drawHeight,
+  );
+}
+
+function drawCenterLogo(
+  ctx: CanvasRenderingContext2D,
+  cell: StickerAtlasCell,
+  tokens: ThemeTokens,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const plateInset = 20;
+  const plateSize = size - plateInset * 2;
+  drawRoundedRectPath(ctx, x + plateInset, y + plateInset, plateSize, plateSize, 22);
+  ctx.fillStyle = tokens.bgPrimary;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle =
+    cell.variant === 'filtered' ? tokens.stickerFilteredAccent : tokens.borderStrong;
+  ctx.stroke();
+
+  const logoSize = 64;
+  const logoOffset = (size - logoSize) / 2;
+  if (cell.variant === 'filtered') {
+    ctx.globalAlpha = 0.4;
+  }
+  drawContainedImage(ctx, image, x + logoOffset, y + logoOffset, logoSize);
+}
+
 function drawStickerCell(
   ctx: CanvasRenderingContext2D,
   cell: StickerAtlasCell,
   tokens: ThemeTokens,
+  logoImage: HTMLImageElement | null,
 ): void {
   const { x, y, size } = atlasCellRect(cell.cellIndex);
   const inset = CELL_INSET;
@@ -148,7 +205,19 @@ function drawStickerCell(
     return;
   }
 
-  if (cell.kind !== 'project-center') {
+  if (cell.variant === 'filtered') {
+    drawRoundedRectPath(
+      ctx,
+      x + RING_INSET,
+      y + RING_INSET,
+      size - RING_INSET * 2,
+      size - RING_INSET * 2,
+      CELL_CORNER_RADIUS - 4,
+    );
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = tokens.stickerFilteredAccent;
+    ctx.stroke();
+  } else if (cell.kind !== 'project-center') {
     // A dark halo keeps the gold cue legible on the gold Web face too.
     const ringX = x + RING_INSET;
     const ringY = y + RING_INSET;
@@ -180,7 +249,14 @@ function drawStickerCell(
     ctx.stroke();
   }
 
-  drawCenteredGlyph(ctx, x, y, cell.glyph, cell.ink);
+  if (cell.logo && logoImage) {
+    drawCenterLogo(ctx, cell, tokens, logoImage, x, y, size);
+  } else {
+    if (cell.variant === 'filtered') {
+      ctx.globalAlpha = 0.55;
+    }
+    drawCenteredGlyph(ctx, x, y, cell.glyph, cell.ink);
+  }
   ctx.restore();
 }
 
@@ -198,35 +274,71 @@ export function planStickerAtlas(
   const cells: StickerAtlasCell[] = [];
   const cellByKey = new Map<string, number>();
   const slotCellIndices: number[] = [];
+  const filteredSlotCellIndices: Array<number | null> = [];
 
-  for (const slot of slots) {
+  const cellIndexFor = (slot: StickerSlot, variant: StickerCellVariant): number => {
     const category = slot.project?.category ?? 'reserved';
-    const key = `${category}|${slot.glyph}|${slot.edgeType}`;
-    let cellIndex = cellByKey.get(key);
-
-    if (cellIndex === undefined) {
-      cellIndex = cells.length;
-      if (cellIndex >= ATLAS_CELL_COUNT) {
-        throw new Error(`Sticker atlas exceeded its ${ATLAS_CELL_COUNT} cells.`);
-      }
-
-      const faceFill = slot.project ? tokens.stickerPalette[slot.face] : tokens.stickerReserved;
-      const faceInk = slot.project ? tokens.stickerInk[slot.face] : tokens.textSecondary;
-      cells.push({
-        cellIndex,
-        key,
-        kind: cellKindFor(slot),
-        fill: faceFill,
-        ink: faceInk,
-        glyph: slot.glyph,
-      });
-      cellByKey.set(key, cellIndex);
+    const baseKey = `${category}|${slot.glyph}|${slot.edgeType}`;
+    const key = variant === 'filtered' ? `${baseKey}|filtered` : baseKey;
+    const existing = cellByKey.get(key);
+    if (existing !== undefined) {
+      return existing;
     }
 
-    slotCellIndices.push(cellIndex);
+    const cellIndex = cells.length;
+    if (cellIndex >= ATLAS_CELL_COUNT) {
+      throw new Error(`Sticker atlas exceeded its ${ATLAS_CELL_COUNT} cells.`);
+    }
+
+    const filtered = variant === 'filtered';
+    const faceFill = slot.project
+      ? filtered
+        ? tokens.stickerReserved
+        : tokens.stickerPalette[slot.face]
+      : tokens.stickerReserved;
+    const faceInk = slot.project
+      ? filtered
+        ? tokens.textSecondary
+        : tokens.stickerInk[slot.face]
+      : tokens.textSecondary;
+
+    cells.push({
+      cellIndex,
+      key,
+      kind: cellKindFor(slot),
+      variant,
+      fill: faceFill,
+      ink: faceInk,
+      glyph: slot.glyph,
+      logo: slot.project ? getCenterLogoForSlot(slot) : null,
+    });
+    cellByKey.set(key, cellIndex);
+    return cellIndex;
+  };
+
+  for (const slot of slots) {
+    slotCellIndices.push(cellIndexFor(slot, 'default'));
+    filteredSlotCellIndices.push(slot.project ? cellIndexFor(slot, 'filtered') : null);
   }
 
-  return { cells, slotCellIndices };
+  return { cells, slotCellIndices, filteredSlotCellIndices };
+}
+
+async function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
+  if (typeof Image === 'undefined') {
+    return null;
+  }
+
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = src;
+  try {
+    await image.decode();
+    return image;
+  } catch {
+    // A missing logo falls back to the project glyph; never abort atlas construction.
+    return null;
+  }
 }
 
 async function loadStickerFont(): Promise<void> {
@@ -261,7 +373,19 @@ export async function buildStickerAtlas({
   }
 
   const plan = planStickerAtlas(slots, tokens);
-  await loadStickerFont();
+  const logoSources = Array.from(
+    new Set(plan.cells.flatMap((cell) => (cell.logo ? [cell.logo] : []))),
+  );
+  const [, loadedLogos] = await Promise.all([
+    loadStickerFont(),
+    Promise.all(logoSources.map(async (src) => [src, await loadLogoImage(src)] as const)),
+  ]);
+  const logoImages = new Map<string, HTMLImageElement>();
+  for (const [src, image] of loadedLogos) {
+    if (image) {
+      logoImages.set(src, image);
+    }
+  }
 
   const canvas = document.createElement('canvas');
   canvas.width = ATLAS_WIDTH;
@@ -274,7 +398,7 @@ export async function buildStickerAtlas({
 
   ctx.clearRect(0, 0, ATLAS_WIDTH, ATLAS_HEIGHT);
   for (const cell of plan.cells) {
-    drawStickerCell(ctx, cell, tokens);
+    drawStickerCell(ctx, cell, tokens, cell.logo ? (logoImages.get(cell.logo) ?? null) : null);
   }
 
   const texture = new CanvasTexture(canvas);
@@ -285,11 +409,14 @@ export async function buildStickerAtlas({
   texture.generateMipmaps = true;
 
   const uvCache = plan.slotCellIndices.map((cellIndex) => uvForCell(cellIndex));
+  const filteredUvCache = plan.filteredSlotCellIndices.map((cellIndex) =>
+    cellIndex === null ? null : uvForCell(cellIndex),
+  );
 
   return {
     texture,
-    uvFor(stickerIndex: number): AtlasUv {
-      const uv = uvCache[stickerIndex];
+    uvFor(stickerIndex: number, filtered = false): AtlasUv {
+      const uv = (filtered ? filteredUvCache[stickerIndex] : null) ?? uvCache[stickerIndex];
       if (!uv) {
         throw new RangeError(
           `Sticker index must be between 0 and ${uvCache.length - 1}, received ${stickerIndex}.`,

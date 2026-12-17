@@ -1,4 +1,9 @@
-import { PROJECT_CATEGORIES, type Project, type ProjectCategory } from './projects/types';
+import {
+  CATEGORY_LABELS,
+  PROJECT_CATEGORIES,
+  type Project,
+  type ProjectCategory,
+} from './projects/types';
 
 export const FILTER_KINDS = ['category', 'tech'] as const;
 
@@ -36,6 +41,33 @@ export function matchesFilter(
   }
 
   return project.tech.includes(filter.value);
+}
+
+export function isFilteredOut(
+  project: Pick<Project, 'category' | 'tech'>,
+  filter: ProjectFilter | null,
+): boolean {
+  return filter !== null && !matchesFilter(project, filter);
+}
+
+export function isSameFilter(
+  left: ProjectFilter | null | undefined,
+  right: ProjectFilter | null | undefined,
+): boolean {
+  if (left === null || left === undefined || right === null || right === undefined) {
+    return (left ?? null) === (right ?? null);
+  }
+  return left.kind === right.kind && left.value === right.value;
+}
+
+export function describeFilter(filter: ProjectFilter): string {
+  if (
+    filter.kind === 'category' &&
+    (PROJECT_CATEGORIES as readonly string[]).includes(filter.value)
+  ) {
+    return CATEGORY_LABELS[filter.value as ProjectCategory];
+  }
+  return filter.value;
 }
 
 export function filterCount(

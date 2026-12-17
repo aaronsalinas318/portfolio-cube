@@ -23,7 +23,7 @@ function syncCurrentProject(slug: string | null, shouldScroll: boolean): void {
     }
   });
 
-  if (shouldScroll && currentCard) {
+  if (shouldScroll && currentCard && !currentCard.closest('[hidden]')) {
     currentCard.scrollIntoView({
       block: 'nearest',
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',

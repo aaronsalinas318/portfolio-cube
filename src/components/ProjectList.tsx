@@ -31,7 +31,7 @@ export default function ProjectList() {
             <header className="project-group__header">
               <span className="category-swatch" aria-hidden="true" />
               <h3 id={headingId}>{group.label}</h3>
-              <span className="project-group__count tabular-nums">
+              <span className="project-group__count tabular-nums" data-group-count>
                 {group.projects.length} {group.projects.length === 1 ? 'project' : 'projects'}
               </span>
             </header>
@@ -43,6 +43,7 @@ export default function ProjectList() {
                     href={`/?project=${project.slug}`}
                     data-project-slug={project.slug}
                     data-category={project.category}
+                    data-tech={project.tech.join(' ')}
                   >
                     <span className="project-card__top">
                       <span className="project-card__index tabular-nums">

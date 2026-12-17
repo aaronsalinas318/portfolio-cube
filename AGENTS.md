@@ -186,8 +186,15 @@ selection via `?project=<slug>` (`history.replaceState` + `popstate`, unknown-sl
 an accessible labelled detail panel (docked aside ≥ 1024 px with camera offset lerp, bottom sheet
 below with internal scrolling and body scroll lock, prev/next dataset navigation, links), selected
 sticker emissive/lerp/push-out states, list row `aria-current="true"` with scroll-into-view, focus
-capture and restoration, and `Esc`/close-button/empty-space/popstate closing. Step 8 (filtering) or
-Step 9 (mobile opt-in 3D) follows.
+capture and restoration, and `Esc`/close-button/empty-space/popstate closing. Step 8 adds shareable
+category and tech filtering via `?filter=<kind>:<value>` (`history.replaceState` + `popstate`, unknown
+filters normalised), interactive `aria-pressed` chips derived from `deriveTags()` with a single
+`aria-live="polite"` count, client-side filtering of the server-rendered list independently of WebGL,
+grey filtered atlas variants and low-emissive non-interactive stickers with guarded taps, selected
+projects surviving mismatched filters with a panel "Clear filter" hint, and sticky horizontally
+scrollable mobile chip rows; face centre stickers on F/U/R/B display the Magick-converted React,
+Linux, Rust and Nest logos from `public/logos/*.webp`, falling back to the project glyph when needed.
+Step 9 (mobile opt-in 3D, reduced motion, resilience and a11y pass) follows.
 
 Keep `docs/` truthful: when shipped behaviour diverges from a document, fix the document in the same
 commit as the code.

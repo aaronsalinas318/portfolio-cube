@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   decodeFilter,
   deriveTags,
+  describeFilter,
   encodeFilter,
   filterCount,
+  isFilteredOut,
+  isSameFilter,
   matchesFilter,
   type ProjectFilter,
 } from '@/lib/filters';
@@ -33,6 +36,31 @@ describe('matchesFilter', () => {
     expect(matchesFilter(sample[0]!, filter)).toBe(true);
     expect(matchesFilter(sample[1]!, filter)).toBe(true);
     expect(matchesFilter(sample[2]!, filter)).toBe(false);
+  });
+});
+
+describe('filter helpers', () => {
+  it('reports filtered-out projects only when a filter is active and does not match', () => {
+    const reactFilter: ProjectFilter = { kind: 'tech', value: 'react' };
+    expect(isFilteredOut(sample[0]!, null)).toBe(false);
+    expect(isFilteredOut(sample[0]!, reactFilter)).toBe(false);
+    expect(isFilteredOut(sample[1]!, reactFilter)).toBe(true);
+    expect(isFilteredOut(sample[0]!, { kind: 'category', value: 'tooling' })).toBe(true);
+  });
+
+  it('compares filters by kind and value, treating absent filters as equal', () => {
+    const reactFilter: ProjectFilter = { kind: 'tech', value: 'react' };
+    expect(isSameFilter(null, undefined)).toBe(true);
+    expect(isSameFilter(reactFilter, { kind: 'tech', value: 'react' })).toBe(true);
+    expect(isSameFilter(reactFilter, { kind: 'tech', value: 'css' })).toBe(false);
+    expect(isSameFilter(reactFilter, { kind: 'category', value: 'react' })).toBe(false);
+    expect(isSameFilter(reactFilter, null)).toBe(false);
+  });
+
+  it('describes category and tech filters for UI hints', () => {
+    expect(describeFilter({ kind: 'category', value: 'web' })).toBe('Web');
+    expect(describeFilter({ kind: 'category', value: 'three-d' })).toBe('3D / graphics');
+    expect(describeFilter({ kind: 'tech', value: 'three-js' })).toBe('three-js');
   });
 });
 
@@ -96,6 +124,25 @@ describe('filter encoding', () => {
     for (const tag of [...canonicalTags.categories, ...canonicalTags.tech]) {
       const filter: ProjectFilter = { kind: tag.kind, value: tag.value };
       expect(decodeFilter(encodeFilter(filter))).toEqual(filter);
+    }
+  });
+
+  it('keeps selected projects that fall outside a combined encoded filter', () => {
+    const projects = getProjects();
+    const filter = decodeFilter('category:web');
+    expect(filter).toEqual({ kind: 'category', value: 'web' });
+
+    const webProject = projects.find((project) => matchesFilter(project, filter));
+    const nonWebProject = projects.find((project) => !matchesFilter(project, filter));
+    expect(webProject).toBeDefined();
+    expect(nonWebProject).toBeDefined();
+
+    if (filter && webProject && nonWebProject) {
+      expect(matchesFilter(webProject, filter)).toBe(true);
+      expect(isFilteredOut(nonWebProject, filter)).toBe(true);
+      expect(filterCount(projects, filter)).toBe(
+        projects.filter((project) => project.category === 'web').length,
+      );
     }
   });
 

@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 
+import { describeFilter, isFilteredOut, type ProjectFilter } from '@/lib/filters';
 import { CATEGORY_LABELS, getAdjacentProjects, getSlots, type Project } from '@/lib/projects';
 
 const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface ProjectDetailPanelProps {
   project: Project;
+  activeFilter: ProjectFilter | null;
+  onClearFilter: () => void;
   onClose: () => void;
   onNavigate: (slug: string) => void;
 }
 
 export default function ProjectDetailPanel({
   project,
+  activeFilter,
+  onClearFilter,
   onClose,
   onNavigate,
 }: ProjectDetailPanelProps) {
@@ -21,6 +26,7 @@ export default function ProjectDetailPanel({
     () => getSlots().find((slot) => slot.project?.slug === project.slug)?.glyph ?? '--',
     [project.slug],
   );
+  const filterMismatch = activeFilter !== null && isFilteredOut(project, activeFilter);
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -108,6 +114,18 @@ export default function ProjectDetailPanel({
         <p id="project-panel-summary" className="project-panel__summary">
           {project.summary}
         </p>
+
+        {filterMismatch && activeFilter ? (
+          <div className="project-panel__filter-hint" role="status">
+            <p className="project-panel__filter-message">
+              This project does not match the active filter{' '}
+              <strong>{describeFilter(activeFilter)}</strong>.
+            </p>
+            <button type="button" className="project-panel__filter-clear" onClick={onClearFilter}>
+              Clear filter
+            </button>
+          </div>
+        ) : null}
 
         {project.cover ? (
           <img

@@ -524,17 +524,21 @@ rows, in sync and shareable.
 **Target files**
 
 - `src/components/FilterBar.tsx` (replacing the Step 2 static version) — `role="group"` of toggle
-  buttons with `aria-pressed`, derived from `deriveTags()`, "All" reset.
+  buttons with `aria-pressed`, derived from `deriveTags()`, "All" reset, and the `aria-live="polite"`
+  count status shared by both views.
 - `src/lib/url-state.ts` — extend with `?filter=category:web` / `?filter=tech:three-js` read/write;
   remove `?project=` when its project no longer matches? **No** — keep both, show the mismatch hint
   (rubik-interaction §7).
-- `src/components/cube/Sticker.tsx` — filtered-out state (emissive 0.02, grey atlas variant, no
-  pointer handlers).
-- `src/components/ProjectList.tsx` — filter rows client-side via the shared predicate; server-rendered
-  unfiltered list stays the no-JS baseline.
-- `src/components/PortfolioCube.tsx` — filter state, dimming, count announcement in an `aria-live`
-  region.
-- `src/tests/filters.test.ts` — extend with combined encode/decode + mismatch cases.
+- `src/components/cube/Sticker.tsx` — filtered-out state (emissive `0.0` from the theme token, grey
+  atlas variant, no hover or selection handler; a pointer-down hit guard keeps taps on dimmed stickers
+  from dismissing an open panel).
+- `src/components/ProjectList.tsx` + `src/scripts/filter-ui.ts` — filter rows client-side via the
+  shared predicate; server-rendered unfiltered list stays the no-JS baseline.
+- `src/components/PortfolioCube.tsx` — filter state from the URL, dimming and guarded selection; the
+  selected detail panel shows the mismatch hint and clears the filter in place.
+- `src/lib/filters.ts`, `src/tests/filters.test.ts`, `src/tests/url-state.test.ts`,
+  `src/tests/textures.test.ts` — combined encode/decode, URL filter, mismatch and filtered-atlas
+  cases.
 
 **Data / state flow.** `?filter=` → decoded filter → `matchesFilter` → cube sticker state + list rows +
 chip pressed states. One predicate, two renderings.
@@ -543,16 +547,16 @@ chip pressed states. One predicate, two renderings.
 matching stickers keep full accent; selection persists with a hint if it no longer matches. No camera
 changes on filter.
 
-**Mobile / fallback.** Chips sit above the list and are sticky under the header; filtering the
-server-rendered list must still work if the cube island failed to load (the list island/script is
-independent of WebGL).
+**Mobile / fallback.** Chips sit above the list and are sticky under the header, with horizontally
+scrollable chip rows on narrow screens; filtering the server-rendered list must still work if the cube
+island failed to load (the list script is independent of WebGL).
 
 **Verification criteria**
 
 1. Selecting "React" dims all non-React stickers (visually and via reduced click-through — clicking a
    dimmed sticker does nothing) and hides non-matching rows; the count matches.
-2. URL reflects the filter; loading it directly reproduces the exact view; Back restores the previous
-   filter.
+2. URL reflects the filter; loading it directly reproduces the exact view; `popstate`/URL changes
+   resync the chips, list and cube (filter writes use `history.replaceState` per the URL-state rule).
 3. Applying a filter with a selected project that no longer matches keeps the panel open and shows the
    "Clear filter" hint.
 4. Filtering works with the cube island absent (block WebGL): list still filters.
