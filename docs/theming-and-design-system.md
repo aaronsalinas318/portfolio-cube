@@ -245,12 +245,12 @@ category mark carry identity.
 
 | Face | Category      | CSS variable        | Fill      | `stickerInk` | Contrast |
 | ---- | ------------- | ------------------- | --------- | ------------ | -------- |
-| `F`  | Web           | `--cat-web`         | `#009E60` | `#0B0C0E`    | 5.65:1   |
-| `R`  | Open source   | `--cat-open-source` | `#C41E3A` | `#FBF3DA`    | 5.27:1   |
-| `L`  | 3D / graphics | `--cat-three-d`     | `#FF5800` | `#0B0C0E`    | 6.19:1   |
-| `U`  | Tooling       | `--cat-tooling`     | `#F5F2EA` | `#0B0C0E`    | 17.49:1  |
-| `D`  | Design        | `--cat-design`      | `#F2D024` | `#0B0C0E`    | 12.88:1  |
-| `B`  | Experiment    | `--cat-experiment`  | `#0046AD` | `#FBF3DA`    | 7.64:1   |
+| `F`  | Web           | `--cat-web`         | `#00C853` | `#0B0C0E`    | 8.75:1   |
+| `R`  | Open source   | `--cat-open-source` | `#FF1744` | `#0B0C0E`    | 5.09:1   |
+| `L`  | 3D / graphics | `--cat-three-d`     | `#FF7A00` | `#0B0C0E`    | 7.49:1   |
+| `U`  | Tooling       | `--cat-tooling`     | `#FFFDF7` | `#0B0C0E`    | 19.24:1  |
+| `D`  | Design        | `--cat-design`      | `#FFE600` | `#0B0C0E`    | 15.44:1  |
+| `B`  | Experiment    | `--cat-experiment`  | `#005CE6` | `#FBF3DA`    | 5.15:1   |
 
 Rules:
 
