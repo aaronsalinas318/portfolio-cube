@@ -19,9 +19,9 @@ export const scandinavian: Theme = {
     accentSecondarySoft: '#D8A48F33',
 
     canvasClearColor: '#F7F7F7',
-    cubeCoreColor: '#D9D9D9',
-    cubeCoreRoughness: 0.65,
-    cubeCoreMetalness: 0.04,
+    cubeCoreColor: '#141414',
+    cubeCoreRoughness: 0.5,
+    cubeCoreMetalness: 0.08,
     stickerHoverRim: '#2F5D66',
     stickerSelectedRim: '#2F5D66',
     stickerFilteredAccent: '#A8A8A8',
