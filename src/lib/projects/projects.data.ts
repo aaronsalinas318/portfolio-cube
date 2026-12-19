@@ -27,6 +27,28 @@ export const projects: Project[] = [
     slot: 'F00',
   },
 
+  // F — web
+  {
+    slug: 'ezer-worship',
+    title: 'Ezer Worship',
+    summary:
+      'An in-progress worship media storefront for loops, multitracks and visual presets, built with Astro and React.',
+    description: [
+      'Ezer Worship is a dark, atmospheric storefront for church worship media: motion loops, multitracks and visual presets organised by category, with product detail pages, audio waveform previews powered by WaveSurfer and a persistent cart drawer.',
+      'The storefront in Astro and React includes a scroll-scrubbed frame sequence, responsive layouts and accessible dialog navigation. The frontend is live while the checkout and backend are still under construction.',
+    ],
+    year: 2026,
+    category: 'web',
+    tech: ['astro', 'react', 'typescript', 'wavesurfer'],
+    url: 'https://ezer-worship.vercel.app/',
+    repoUrl: 'https://github.com/aaronsalinas318/ezer-worship',
+    cover: {
+      src: '/projects/ezer-worship.webp',
+      alt: 'Ezer Worship hero reading Set the room before the first note above a multitrack waveform preview.',
+    },
+    slot: 'F01',
+  },
+
   // R — open source
   {
     slug: 'l-efecs',

@@ -222,8 +222,19 @@ describe('dataset validation', () => {
     const projects = getProjects();
     const slots = getSlots();
 
-    expect(projects.map((project) => project.slug)).toEqual(['l-efecs-site', 'l-efecs', 'omabits']);
-    expect(projects.map((project) => project.slot)).toEqual(['F00', 'R00', 'R01']);
+    expect(projects.map((project) => project.slug)).toEqual([
+      'l-efecs-site',
+      'ezer-worship',
+      'l-efecs',
+      'omabits',
+    ]);
+    expect(projects.map((project) => project.slot)).toEqual(['F00', 'F01', 'R00', 'R01']);
+    expect(projects.find((project) => project.slug === 'ezer-worship')?.url).toBe(
+      'https://ezer-worship.vercel.app/',
+    );
+    expect(projects.find((project) => project.slug === 'ezer-worship')?.repoUrl).toBe(
+      'https://github.com/aaronsalinas318/ezer-worship',
+    );
     expect(projects.find((project) => project.slug === 'l-efecs')?.tech).toEqual(['rust', 'linux']);
     expect(projects.find((project) => project.slug === 'omabits')?.tech).toEqual(['rust', 'linux']);
     expect(projects.find((project) => project.slug === 'l-efecs-site')?.url).toBe(
@@ -263,15 +274,18 @@ describe('getAdjacentProjects', () => {
 
     // Reserved slots occupy the rest of the cube; adjacency skips them.
     const site = getProjectBySlug('l-efecs-site');
+    const worship = getProjectBySlug('ezer-worship');
     const linuxEditor = getProjectBySlug('l-efecs');
     const omabits = getProjectBySlug('omabits');
-    if (!site || !linuxEditor || !omabits) {
+    if (!site || !worship || !linuxEditor || !omabits) {
       throw new Error('Expected all canonical projects');
     }
-    expect(getAdjacentProjects(linuxEditor.slug).previous?.slug).toBe(site.slug);
+    expect(getAdjacentProjects(site.slug).next?.slug).toBe(worship.slug);
+    expect(getAdjacentProjects(worship.slug).previous?.slug).toBe(site.slug);
+    expect(getAdjacentProjects(worship.slug).next?.slug).toBe(linuxEditor.slug);
+    expect(getAdjacentProjects(linuxEditor.slug).previous?.slug).toBe(worship.slug);
     expect(getAdjacentProjects(linuxEditor.slug).next?.slug).toBe(omabits.slug);
     expect(getAdjacentProjects(omabits.slug).previous?.slug).toBe(linuxEditor.slug);
-    expect(getAdjacentProjects(site.slug).next?.slug).toBe(linuxEditor.slug);
   });
 
   it('returns empty neighbours for an unknown or missing slug', () => {
