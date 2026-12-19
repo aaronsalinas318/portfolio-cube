@@ -222,9 +222,13 @@ describe('dataset validation', () => {
     const projects = getProjects();
     const slots = getSlots();
 
-    expect(projects.map((project) => project.slug)).toEqual(['l-efecs-site', 'l-efecs']);
-    expect(projects.map((project) => project.slot)).toEqual(['F00', 'R00']);
+    expect(projects.map((project) => project.slug)).toEqual(['l-efecs-site', 'l-efecs', 'omabits']);
+    expect(projects.map((project) => project.slot)).toEqual(['F00', 'R00', 'R01']);
     expect(projects.find((project) => project.slug === 'l-efecs')?.tech).toEqual(['rust', 'linux']);
+    expect(projects.find((project) => project.slug === 'omabits')?.tech).toEqual(['rust', 'linux']);
+    expect(projects.find((project) => project.slug === 'l-efecs-site')?.url).toBe(
+      'https://l-efecs.vercel.app/',
+    );
     expect(
       projects.every(
         (project) =>
@@ -260,10 +264,13 @@ describe('getAdjacentProjects', () => {
     // Reserved slots occupy the rest of the cube; adjacency skips them.
     const site = getProjectBySlug('l-efecs-site');
     const linuxEditor = getProjectBySlug('l-efecs');
-    if (!site || !linuxEditor) {
-      throw new Error('Expected both canonical projects');
+    const omabits = getProjectBySlug('omabits');
+    if (!site || !linuxEditor || !omabits) {
+      throw new Error('Expected all canonical projects');
     }
     expect(getAdjacentProjects(linuxEditor.slug).previous?.slug).toBe(site.slug);
+    expect(getAdjacentProjects(linuxEditor.slug).next?.slug).toBe(omabits.slug);
+    expect(getAdjacentProjects(omabits.slug).previous?.slug).toBe(linuxEditor.slug);
     expect(getAdjacentProjects(site.slug).next?.slug).toBe(linuxEditor.slug);
   });
 

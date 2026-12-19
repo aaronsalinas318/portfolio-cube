@@ -18,6 +18,7 @@ export const projects: Project[] = [
     year: 2026,
     category: 'web',
     tech: ['react', 'typescript', 'vite', 'tailwind-css', 'gsap', 'motion'],
+    url: 'https://l-efecs.vercel.app/',
     repoUrl: 'https://github.com/ezerfrlux/l-efecs-site',
     cover: {
       src: '/projects/l-efecs-site.webp',
@@ -45,5 +46,25 @@ export const projects: Project[] = [
       alt: 'L-EFCS interface showing the 11-block effect chain, preset list and amplifier controls.',
     },
     slot: 'R00',
+  },
+
+  // R — open source
+  {
+    slug: 'omabits',
+    title: 'Omabits',
+    summary: 'A minimalist, keyboard-first habit tracker and calendar built in Rust for Omarchy.',
+    description: [
+      'Omabits is a native Linux desktop app that keeps recurring habits and one-off calendar blocks in one flat, dark interface. Built in Rust with egui and eframe, it renders daily and weekly views over an hourly grid, tracks streaks, and persists every change immediately to SQLite.',
+      'It follows the active Omarchy theme live, sends desktop reminders through the system notification service with a bundled systemd timer for closed-window alerts, and centres navigation on context-aware keyboard shortcuts. It has no network access or telemetry.',
+    ],
+    year: 2026,
+    category: 'open-source',
+    tech: ['rust', 'linux'],
+    repoUrl: 'https://github.com/aaronsalinas318/omabits',
+    cover: {
+      src: '/projects/omabits.webp',
+      alt: 'Omabits week view showing a habit rail and scheduled habit blocks across the calendar.',
+    },
+    slot: 'R01',
   },
 ];
