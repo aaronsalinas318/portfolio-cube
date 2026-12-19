@@ -20,7 +20,7 @@ export const projects: Project[] = [
     tech: ['react', 'typescript', 'vite', 'tailwind-css', 'gsap', 'motion'],
     repoUrl: 'https://github.com/ezerfrlux/l-efecs-site',
     cover: {
-      src: '/projects/l-efecs-site.png',
+      src: '/projects/l-efecs-site.webp',
       alt: 'L-EFCS site hero reading Editor nativo para Linux del pedal M-VAVE MK-300.',
     },
     slot: 'F11',
@@ -41,7 +41,7 @@ export const projects: Project[] = [
     tech: ['rust', 'linux'],
     repoUrl: 'https://github.com/ezerfrlux/L-EFECS',
     cover: {
-      src: '/projects/l-efecs.png',
+      src: '/projects/l-efecs.webp',
       alt: 'L-EFCS interface showing the 11-block effect chain, preset list and amplifier controls.',
     },
     slot: 'R11',
