@@ -275,6 +275,103 @@ export function planStickerAtlas(
   return { cells, slotCellIndices, filteredSlotCellIndices };
 }
 
+const ATLAS_CACHE_NAME = 'portfolio-sticker-atlas-v1';
+const ATLAS_CACHE_VERSION = 1;
+
+function hashAtlasSignature(value: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function atlasCacheRequest(signature: string): Request {
+  const url = new URL(`/_sticker-atlas/${signature}.png`, document.baseURI);
+  return new Request(url.href);
+}
+
+function atlasSignature(plan: StickerAtlasPlan, tokens: ThemeTokens): string {
+  const payload = {
+    version: ATLAS_CACHE_VERSION,
+    width: ATLAS_WIDTH,
+    height: ATLAS_HEIGHT,
+    cellSize: ATLAS_CELL_SIZE,
+    fontQuery: STICKER_FONT_QUERY,
+    fontWeight: STICKER_FONT_WEIGHT,
+    chrome: [tokens.bgPrimary, tokens.borderSubtle, tokens.stickerFilteredAccent],
+    cells: plan.cells.map((cell) => [
+      cell.cellIndex,
+      cell.key,
+      cell.kind,
+      cell.variant,
+      cell.fill,
+      cell.ink,
+      cell.glyph,
+      cell.logo,
+    ]),
+    slotCellIndices: plan.slotCellIndices,
+    filteredSlotCellIndices: plan.filteredSlotCellIndices,
+  };
+
+  return hashAtlasSignature(JSON.stringify(payload));
+}
+
+async function readPersistedAtlas(signature: string): Promise<HTMLCanvasElement | null> {
+  if (typeof caches === 'undefined' || typeof createImageBitmap === 'undefined') {
+    return null;
+  }
+
+  try {
+    const cache = await caches.open(ATLAS_CACHE_NAME);
+    const response = await cache.match(atlasCacheRequest(signature));
+    if (!response) {
+      return null;
+    }
+
+    const bitmap = await createImageBitmap(await response.blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = ATLAS_WIDTH;
+    canvas.height = ATLAS_HEIGHT;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) {
+      bitmap.close();
+      return null;
+    }
+
+    ctx.clearRect(0, 0, ATLAS_WIDTH, ATLAS_HEIGHT);
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return canvas;
+  } catch {
+    return null;
+  }
+}
+
+async function persistAtlas(signature: string, canvas: HTMLCanvasElement): Promise<void> {
+  if (typeof caches === 'undefined') {
+    return;
+  }
+
+  try {
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/png');
+    });
+    if (!blob) {
+      return;
+    }
+
+    const cache = await caches.open(ATLAS_CACHE_NAME);
+    await cache.put(
+      atlasCacheRequest(signature),
+      new Response(blob, { headers: { 'Content-Type': 'image/png' } }),
+    );
+  } catch {
+    // Persistence is best effort; the freshly built atlas is still used.
+  }
+}
+
 async function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
   if (typeof Image === 'undefined') {
     return null;
@@ -324,32 +421,39 @@ export async function buildStickerAtlas({
   }
 
   const plan = planStickerAtlas(slots, tokens);
-  const logoSources = Array.from(
-    new Set(plan.cells.flatMap((cell) => (cell.logo ? [cell.logo] : []))),
-  );
-  const [, loadedLogos] = await Promise.all([
-    loadStickerFont(),
-    Promise.all(logoSources.map(async (src) => [src, await loadLogoImage(src)] as const)),
-  ]);
-  const logoImages = new Map<string, HTMLImageElement>();
-  for (const [src, image] of loadedLogos) {
-    if (image) {
-      logoImages.set(src, image);
+  const signature = atlasSignature(plan, tokens);
+  let canvas = await readPersistedAtlas(signature);
+
+  if (!canvas) {
+    const logoSources = Array.from(
+      new Set(plan.cells.flatMap((cell) => (cell.logo ? [cell.logo] : []))),
+    );
+    const [, loadedLogos] = await Promise.all([
+      loadStickerFont(),
+      Promise.all(logoSources.map(async (src) => [src, await loadLogoImage(src)] as const)),
+    ]);
+    const logoImages = new Map<string, HTMLImageElement>();
+    for (const [src, image] of loadedLogos) {
+      if (image) {
+        logoImages.set(src, image);
+      }
     }
-  }
 
-  const canvas = document.createElement('canvas');
-  canvas.width = ATLAS_WIDTH;
-  canvas.height = ATLAS_HEIGHT;
+    canvas = document.createElement('canvas');
+    canvas.width = ATLAS_WIDTH;
+    canvas.height = ATLAS_HEIGHT;
 
-  const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) {
-    throw new Error('Could not create a 2D context for the sticker atlas.');
-  }
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) {
+      throw new Error('Could not create a 2D context for the sticker atlas.');
+    }
 
-  ctx.clearRect(0, 0, ATLAS_WIDTH, ATLAS_HEIGHT);
-  for (const cell of plan.cells) {
-    drawStickerCell(ctx, cell, tokens, cell.logo ? (logoImages.get(cell.logo) ?? null) : null);
+    ctx.clearRect(0, 0, ATLAS_WIDTH, ATLAS_HEIGHT);
+    for (const cell of plan.cells) {
+      drawStickerCell(ctx, cell, tokens, cell.logo ? (logoImages.get(cell.logo) ?? null) : null);
+    }
+
+    void persistAtlas(signature, canvas);
   }
 
   const texture = new CanvasTexture(canvas);

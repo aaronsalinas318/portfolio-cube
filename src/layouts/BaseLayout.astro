@@ -45,5 +45,43 @@ const active: NavSection = pathname.startsWith('/projects')
     <main id="main">
       <slot />
     </main>
+    <script>
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        const cacheLoadedResources = () => {
+          const urls = new Set<string>([`${window.location.pathname}${window.location.search}`]);
+          for (const entry of performance.getEntriesByType('resource')) {
+            if (!(entry instanceof PerformanceResourceTiming)) {
+              continue;
+            }
+            const url = new URL(entry.name);
+            if (url.origin === window.location.origin) {
+              urls.add(`${url.pathname}${url.search}`);
+            }
+          }
+          void navigator.serviceWorker.ready.then((registration) => {
+            registration.active?.postMessage({ type: 'CACHE_URLS', urls: [...urls] });
+          });
+        };
+
+        const registerServiceWorker = () => {
+          void navigator.serviceWorker
+            .register('/sw.js')
+            .then(() => {
+              cacheLoadedResources();
+              window.addEventListener(
+                'load',
+                () => {
+                  window.setTimeout(cacheLoadedResources, 500);
+                  window.setTimeout(cacheLoadedResources, 2500);
+                },
+                { once: true },
+              );
+            })
+            .catch(() => {});
+        };
+
+        registerServiceWorker();
+      }
+    </script>
   </body>
 </html>

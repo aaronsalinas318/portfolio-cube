@@ -173,6 +173,10 @@ pointerup on sticker
   Shared `BoxGeometry` and `PlaneGeometry` instances; one material per visual state family.
 - Sticker glyphs are drawn into a **single cached `CanvasTexture` atlas** at mount
   (7×8 cells of 128×128 px), not one texture per sticker and never one `Text` component per sticker.
+  The finished atlas PNG is persisted in Cache Storage and reused on reload while its theme and
+  dataset signature match.
+- A production service worker keeps the `/_astro/`, font, logo and project image responses in
+  Cache Storage after the first visit; page navigations stay network-first with a cached fallback.
 - `dpr={[1, 2]}` clamp, `frameloop="demand"` while idle (re-render only on interaction/resize) with
   a short `invalidate()` loop during intro animation.
 - `prefers-reduced-motion` disables intro rotation, idle bobbing and panel transitions.
