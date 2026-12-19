@@ -20,6 +20,11 @@
 :root {
   --nav-height: 3.5rem;
 
+  /* Rubik face colours darkened just enough for white button labels. */
+  --button-green: color-mix(in srgb, var(--cat-web) 62%, var(--color-text-primary));
+  --button-red: color-mix(in srgb, var(--cat-open-source) 85%, var(--color-text-primary));
+  --button-blue: var(--cat-experiment);
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -174,28 +179,35 @@ b {
   transform: translateY(0);
 }
 
+.site-nav__link[data-section='cube'] {
+  --site-nav-color: var(--button-green);
+}
+
+.site-nav__link[data-section='projects'] {
+  --site-nav-color: var(--button-red);
+}
+
+.site-nav__link[data-section='about'] {
+  --site-nav-color: var(--button-blue);
+}
+
 .site-nav__link[data-active='true'] {
-  --site-nav-active-bg: var(--color-text-primary);
-  --site-nav-active-ink: var(--color-on-accent);
-  background-color: var(--site-nav-active-bg);
-  color: var(--site-nav-active-ink);
-}
-
-.site-nav__link[data-active='true'][data-section='cube'] {
-  --site-nav-active-bg: color-mix(in srgb, var(--cat-web) 62%, var(--color-text-primary));
-}
-
-.site-nav__link[data-active='true'][data-section='projects'] {
-  --site-nav-active-bg: color-mix(in srgb, var(--cat-open-source) 85%, var(--color-text-primary));
-}
-
-.site-nav__link[data-active='true'][data-section='about'] {
-  --site-nav-active-bg: var(--cat-experiment);
+  background-color: var(--site-nav-color);
+  color: var(--color-on-accent);
 }
 
 .site-nav__link[data-active='true']:hover {
-  background-color: color-mix(in srgb, var(--site-nav-active-bg) 88%, var(--color-text-primary));
-  color: var(--site-nav-active-ink);
+  background-color: color-mix(in srgb, var(--site-nav-color) 88%, var(--color-text-primary));
+  color: var(--color-on-accent);
+}
+
+.site-nav__link:not([data-active='true']) {
+  color: var(--site-nav-color);
+}
+
+.site-nav__link:not([data-active='true']):hover {
+  background-color: color-mix(in srgb, var(--site-nav-color) 10%, var(--color-bg-primary));
+  color: color-mix(in srgb, var(--site-nav-color) 80%, var(--color-text-primary));
 }
 
 #main {
@@ -279,18 +291,19 @@ b {
   z-index: 2;
   min-height: 36px;
   padding: 0.4rem 0.8rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--button-green);
   border-radius: var(--radius-sm);
-  background: var(--color-bg-surface-raised);
-  color: var(--color-text-primary);
+  background: var(--button-green);
+  color: var(--color-on-accent);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
 }
 
 .cube-reset:hover {
-  border-color: var(--color-accent-primary);
-  color: var(--color-accent-primary);
+  border-color: color-mix(in srgb, var(--button-green) 88%, var(--color-text-primary));
+  background: color-mix(in srgb, var(--button-green) 88%, var(--color-text-primary));
+  color: var(--color-on-accent);
 }
 
 .cube-canvas {
@@ -337,17 +350,18 @@ b {
   justify-content: center;
   min-height: 44px;
   padding: 0.55rem 1rem;
-  border: 1px solid var(--color-accent-primary);
+  border: 1px solid var(--button-green);
   border-radius: var(--radius-sm);
-  background: var(--color-bg-surface-raised);
-  color: var(--color-accent-primary);
+  background: var(--button-green);
+  color: var(--color-on-accent);
   font-weight: 500;
   cursor: pointer;
 }
 
 .cube-notice__retry:hover {
-  border-color: var(--color-text-primary);
-  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--button-green) 88%, var(--color-text-primary));
+  background: color-mix(in srgb, var(--button-green) 88%, var(--color-text-primary));
+  color: var(--color-on-accent);
 }
 
 .cube-canvas canvas {
@@ -541,18 +555,19 @@ b {
   flex: none;
   min-height: 36px;
   padding: 0.4rem 0.8rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--button-red);
   border-radius: var(--radius-sm);
-  background: var(--color-bg-surface-raised);
-  color: var(--color-text-primary);
+  background: var(--button-red);
+  color: var(--color-on-accent);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
 }
 
 .project-panel__close:hover {
-  border-color: var(--color-accent-primary);
-  color: var(--color-accent-primary);
+  border-color: color-mix(in srgb, var(--button-red) 88%, var(--color-text-primary));
+  background: color-mix(in srgb, var(--button-red) 88%, var(--color-text-primary));
+  color: var(--color-on-accent);
 }
 
 .project-panel__title {
@@ -612,27 +627,29 @@ b {
   justify-content: center;
   min-height: 44px;
   padding: 0.55rem 1rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--button-blue);
   border-radius: var(--radius-sm);
-  background: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background: var(--button-blue);
+  color: var(--color-on-accent);
   font-weight: 500;
   text-decoration: none;
 }
 
 .project-panel__link:hover {
-  border-color: var(--color-accent-primary);
-  color: var(--color-accent-primary);
+  border-color: color-mix(in srgb, var(--button-blue) 88%, var(--color-text-primary));
+  background: color-mix(in srgb, var(--button-blue) 88%, var(--color-text-primary));
+  color: var(--color-on-accent);
 }
 
 .project-panel__link--primary {
-  border-color: var(--color-accent-primary);
-  background: var(--color-accent-primary);
+  border-color: var(--button-green);
+  background: var(--button-green);
   color: var(--color-on-accent);
 }
 
 .project-panel__link--primary:hover {
-  border-color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--button-green) 88%, var(--color-text-primary));
+  background: color-mix(in srgb, var(--button-green) 88%, var(--color-text-primary));
   color: var(--color-on-accent);
 }
 
@@ -651,10 +668,10 @@ b {
   gap: 0.15rem;
   min-height: 44px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--button-blue);
   border-radius: var(--radius-sm);
-  background: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background: var(--button-blue);
+  color: var(--color-on-accent);
   text-align: left;
   cursor: pointer;
 }
@@ -665,7 +682,8 @@ b {
 }
 
 .project-panel__nav-button:hover:not(:disabled) {
-  border-color: var(--color-accent-primary);
+  border-color: color-mix(in srgb, var(--button-blue) 88%, var(--color-text-primary));
+  background: color-mix(in srgb, var(--button-blue) 88%, var(--color-text-primary));
 }
 
 .project-panel__nav-button:disabled {
@@ -674,10 +692,11 @@ b {
 }
 
 .project-panel__nav-label {
-  color: var(--color-text-secondary);
+  color: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.2;
+  opacity: 0.78;
 }
 
 .project-panel__nav-title {
@@ -685,6 +704,31 @@ b {
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.25;
+}
+
+.rubik-button {
+  --rubik-button-bg: var(--button-blue);
+  border-color: var(--rubik-button-bg);
+  background-color: var(--rubik-button-bg);
+  color: var(--color-on-accent);
+}
+
+.rubik-button:hover {
+  border-color: color-mix(in srgb, var(--rubik-button-bg) 88%, var(--color-text-primary));
+  background-color: color-mix(in srgb, var(--rubik-button-bg) 88%, var(--color-text-primary));
+  color: var(--color-on-accent);
+}
+
+.rubik-button--green {
+  --rubik-button-bg: var(--button-green);
+}
+
+.rubik-button--red {
+  --rubik-button-bg: var(--button-red);
+}
+
+.rubik-button--blue {
+  --rubik-button-bg: var(--button-blue);
 }
 
 @keyframes project-panel-sheet-enter {

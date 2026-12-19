@@ -1,6 +1,5 @@
 import RubikCubeMark from '@/components/RubikCubeMark';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 
 export type NavSection = 'cube' | 'projects' | 'about';
 
@@ -40,10 +39,7 @@ export default function SiteNav({ active }: SiteNavProps) {
                   asChild
                   variant={isActive ? 'default' : 'ghost'}
                   size="sm"
-                  className={cn(
-                    'site-nav__link h-9 px-3 text-sm',
-                    !isActive && 'text-muted-foreground hover:text-foreground',
-                  )}
+                  className="site-nav__link h-9 px-3 text-sm"
                 >
                   <a
                     href={link.href}

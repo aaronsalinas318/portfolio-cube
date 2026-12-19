@@ -1,5 +1,5 @@
 ---
-import { Button } from '@/components/ui/button';
+import AboutActions from '@/components/AboutActions';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
@@ -43,19 +43,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
       <section class="grid gap-2 sm:grid-cols-[11rem_1fr] sm:gap-8">
         <h2 class="m-0 text-sm font-medium text-muted-foreground">Elsewhere</h2>
-        <div class="flex flex-wrap gap-3">
-          <Button asChild size="lg" className="h-10 px-4 text-sm">
-            <a href="/projects">View projects</a>
-          </Button>
-          <Button asChild variant="outline" size="lg" className="h-10 px-4 text-sm">
-            <a href="https://github.com/aaronsalinas318" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-          </Button>
-          <Button asChild variant="outline" size="lg" className="h-10 px-4 text-sm">
-            <a href="mailto:aaron.salinas318@gmail.com">Email</a>
-          </Button>
-        </div>
+        <AboutActions />
       </section>
     </div>
   </article>
