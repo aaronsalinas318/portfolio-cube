@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, Code2, ExternalLink, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 
 import { CATEGORY_LABELS, getAdjacentProjects, getSlots, type Project } from '@/lib/projects';
@@ -97,6 +98,7 @@ export default function ProjectDetailPanel({
             onClick={onClose}
             aria-label="Close project details"
           >
+            <X aria-hidden="true" size={16} />
             Close
           </button>
         </header>
@@ -147,6 +149,7 @@ export default function ProjectDetailPanel({
                 target="_blank"
                 rel="noopener noreferrer"
               >
+                <ExternalLink aria-hidden="true" size={16} />
                 Visit project
               </a>
             ) : null}
@@ -157,6 +160,7 @@ export default function ProjectDetailPanel({
                 target="_blank"
                 rel="noopener noreferrer"
               >
+                <Code2 aria-hidden="true" size={16} />
                 View source
               </a>
             ) : null}
@@ -170,7 +174,10 @@ export default function ProjectDetailPanel({
             onClick={() => previous && onNavigate(previous.slug)}
             disabled={!previous}
           >
-            <span className="project-panel__nav-label">Previous</span>
+            <span className="project-panel__nav-label">
+              <ChevronLeft aria-hidden="true" size={16} />
+              Previous
+            </span>
             <span className="project-panel__nav-title">{previous?.title ?? 'None'}</span>
           </button>
           <button
@@ -179,7 +186,10 @@ export default function ProjectDetailPanel({
             onClick={() => next && onNavigate(next.slug)}
             disabled={!next}
           >
-            <span className="project-panel__nav-label">Next</span>
+            <span className="project-panel__nav-label">
+              <ChevronRight aria-hidden="true" size={16} />
+              Next
+            </span>
             <span className="project-panel__nav-title">{next?.title ?? 'None'}</span>
           </button>
         </nav>

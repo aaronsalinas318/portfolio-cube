@@ -51,7 +51,8 @@ A step is not complete until `check`, `lint`, `test` and `build` all pass.
 ## Stack
 
 `astro` and `@astrojs/react`, `react` and `react-dom` (pinned `19.3.1`), `three`,
-`@react-three/fiber`, `@react-three/drei`, Tailwind CSS v4 with `shadcn/ui` components (Radix),
+`@react-three/fiber`, `@react-three/drei`, Tailwind CSS v4 with `shadcn/ui` components (Radix) and
+`lucide-react` icons,
 and `@tanstack/react-query` (installed but unused until the optional Step 10). TypeScript, ESLint
 (flat config), Prettier and Vitest are configured in the repo.
 

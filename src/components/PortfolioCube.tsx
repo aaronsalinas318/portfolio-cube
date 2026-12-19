@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber';
+import { RefreshCw, RotateCcw } from 'lucide-react';
 import {
   Component,
   Suspense,
@@ -560,11 +561,13 @@ export default function PortfolioCube() {
                       The browser released the WebGL context. Reload the cube to keep exploring.
                     </p>
                     <button type="button" className="cube-notice__retry" onClick={remountScene}>
+                      <RefreshCw aria-hidden="true" size={16} />
                       Reload 3D view
                     </button>
                   </div>
                 ) : (
                   <button type="button" className="cube-reset" onClick={handleResetView}>
+                    <RotateCcw aria-hidden="true" size={16} />
                     Reset view
                   </button>
                 )}

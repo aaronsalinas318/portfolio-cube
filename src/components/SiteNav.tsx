@@ -1,12 +1,19 @@
+import { Box, LayoutGrid, UserRound, type LucideIcon } from 'lucide-react';
+
 import RubikCubeMark from '@/components/RubikCubeMark';
 import { Button } from '@/components/ui/button';
 
 export type NavSection = 'cube' | 'projects' | 'about';
 
-const NAV_LINKS: ReadonlyArray<{ id: NavSection; href: string; label: string }> = [
-  { id: 'cube', href: '/', label: 'Cube' },
-  { id: 'projects', href: '/projects', label: 'Projects' },
-  { id: 'about', href: '/about', label: 'About me' },
+const NAV_LINKS: ReadonlyArray<{
+  id: NavSection;
+  href: string;
+  label: string;
+  Icon: LucideIcon;
+}> = [
+  { id: 'cube', href: '/', label: 'Cube', Icon: Box },
+  { id: 'projects', href: '/projects', label: 'Projects', Icon: LayoutGrid },
+  { id: 'about', href: '/about', label: 'About me', Icon: UserRound },
 ];
 
 interface SiteNavProps {
@@ -31,23 +38,24 @@ export default function SiteNav({ active }: SiteNavProps) {
           role="list"
           className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-end"
         >
-          {NAV_LINKS.map((link) => {
-            const isActive = link.id === active;
+          {NAV_LINKS.map(({ id, href, label, Icon }) => {
+            const isActive = id === active;
             return (
-              <li key={link.id}>
+              <li key={id}>
                 <Button
                   asChild
                   variant={isActive ? 'default' : 'ghost'}
                   size="sm"
-                  className="site-nav__link h-9 px-3 text-sm"
+                  className="site-nav__link h-9 px-2 text-sm sm:px-3"
                 >
                   <a
-                    href={link.href}
-                    data-section={link.id}
+                    href={href}
+                    data-section={id}
                     data-active={isActive ? 'true' : undefined}
                     aria-current={isActive ? 'page' : undefined}
                   >
-                    {link.label}
+                    <Icon aria-hidden="true" className="hidden size-4 sm:block" />
+                    {label}
                   </a>
                 </Button>
               </li>
