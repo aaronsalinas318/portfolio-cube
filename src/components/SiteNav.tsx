@@ -1,5 +1,3 @@
-import { Box, LayoutGrid, UserRound, type LucideIcon } from 'lucide-react';
-
 import RubikCubeMark from '@/components/RubikCubeMark';
 import { Button } from '@/components/ui/button';
 
@@ -9,11 +7,10 @@ const NAV_LINKS: ReadonlyArray<{
   id: NavSection;
   href: string;
   label: string;
-  Icon: LucideIcon;
 }> = [
-  { id: 'cube', href: '/', label: 'Cube', Icon: Box },
-  { id: 'projects', href: '/projects', label: 'Projects', Icon: LayoutGrid },
-  { id: 'about', href: '/about', label: 'About me', Icon: UserRound },
+  { id: 'cube', href: '/', label: 'Cube' },
+  { id: 'projects', href: '/projects', label: 'Projects' },
+  { id: 'about', href: '/about', label: 'About me' },
 ];
 
 interface SiteNavProps {
@@ -38,7 +35,7 @@ export default function SiteNav({ active }: SiteNavProps) {
           role="list"
           className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-end"
         >
-          {NAV_LINKS.map(({ id, href, label, Icon }) => {
+          {NAV_LINKS.map(({ id, href, label }) => {
             const isActive = id === active;
             return (
               <li key={id}>
@@ -54,7 +51,6 @@ export default function SiteNav({ active }: SiteNavProps) {
                     data-active={isActive ? 'true' : undefined}
                     aria-current={isActive ? 'page' : undefined}
                   >
-                    <Icon aria-hidden="true" className="hidden size-4 sm:block" />
                     {label}
                   </a>
                 </Button>
