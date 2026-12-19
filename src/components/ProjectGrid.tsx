@@ -1,3 +1,5 @@
+import { Image as ImageIcon } from 'lucide-react';
+
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CATEGORY_DISPLAY_ORDER, CATEGORY_LABELS, getProjects, getSlots } from '@/lib/projects';
@@ -40,7 +42,22 @@ export default function ProjectGrid() {
                     href={`/?project=${project.slug}`}
                     className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
-                    <Card className="h-full gap-3 bg-card ring-border transition-shadow group-hover:ring-foreground/30">
+                    <Card className="h-full gap-3 bg-card pt-0 ring-border transition-shadow group-hover:ring-foreground/30">
+                      {project.cover ? (
+                        <img
+                          className="aspect-video w-full border-b border-border object-cover"
+                          src={project.cover.src}
+                          alt={project.cover.alt}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div
+                          className="flex aspect-video w-full items-center justify-center border-b border-border bg-muted"
+                          aria-hidden="true"
+                        >
+                          <ImageIcon className="size-5 text-muted-foreground/60" />
+                        </div>
+                      )}
                       <CardHeader className="gap-2">
                         <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                           <span className="tabular-nums">
