@@ -1,5 +1,12 @@
 {
   "skills": {
+    "scandinavian-design": {
+      "commit": "295742307b97fa0fb848f9be2d6e229ca517c736",
+      "computedHash": "4af699dd7c6717f3a10d76c2a3b5f78b49c639d33fbe435c84de7efacbb92de1",
+      "skillPath": "skills/scandinavian-design/SKILL.md",
+      "source": "ericzakariasson/scandinavian-design",
+      "sourceType": "github"
+    },
     "shadcn": {
       "commit": "b37b8de86abf8da35698ac8a0249118959330ed6",
       "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
