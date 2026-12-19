@@ -49,7 +49,7 @@
   --popover: var(--color-bg-surface-raised);
   --popover-foreground: var(--color-text-primary);
   --primary: var(--color-text-primary);
-  --primary-foreground: var(--color-bg-primary);
+  --primary-foreground: var(--color-on-accent);
   --secondary: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-primary));
   --secondary-foreground: var(--color-text-primary);
   --muted: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-bg-primary));
@@ -150,10 +150,6 @@ b {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-a {
-  color: inherit;
 }
 
 :focus-visible {
@@ -783,6 +779,9 @@ a {
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  a {
+    color: inherit;
   }
   body {
     @apply bg-background text-foreground;
