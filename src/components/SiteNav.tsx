@@ -41,11 +41,16 @@ export default function SiteNav({ active }: SiteNavProps) {
                   variant={isActive ? 'default' : 'ghost'}
                   size="sm"
                   className={cn(
-                    'h-9 px-3 text-sm',
+                    'site-nav__link h-9 px-3 text-sm',
                     !isActive && 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  <a href={link.href} aria-current={isActive ? 'page' : undefined}>
+                  <a
+                    href={link.href}
+                    data-section={link.id}
+                    data-active={isActive ? 'true' : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
                     {link.label}
                   </a>
                 </Button>
