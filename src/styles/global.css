@@ -182,18 +182,15 @@ b {
 }
 
 .site-nav__link[data-active='true'][data-section='cube'] {
-  --site-nav-active-bg: var(--cat-web);
-  --site-nav-active-ink: var(--color-text-primary);
+  --site-nav-active-bg: color-mix(in srgb, var(--cat-web) 62%, var(--color-text-primary));
 }
 
 .site-nav__link[data-active='true'][data-section='projects'] {
-  --site-nav-active-bg: var(--cat-open-source);
-  --site-nav-active-ink: var(--color-text-primary);
+  --site-nav-active-bg: color-mix(in srgb, var(--cat-open-source) 85%, var(--color-text-primary));
 }
 
 .site-nav__link[data-active='true'][data-section='about'] {
   --site-nav-active-bg: var(--cat-experiment);
-  --site-nav-active-ink: var(--color-on-accent);
 }
 
 .site-nav__link[data-active='true']:hover {
