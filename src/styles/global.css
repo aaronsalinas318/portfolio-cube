@@ -520,14 +520,12 @@ b {
 }
 
 .project-panel__header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-1) 0 var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-bg-surface);
 }
@@ -788,8 +786,13 @@ b {
     display: none;
   }
 
+  .project-panel__header {
+    padding: var(--space-4) var(--space-6);
+  }
+
   .project-panel__body {
     padding: var(--space-6);
+    padding-top: var(--space-5);
   }
 }
 

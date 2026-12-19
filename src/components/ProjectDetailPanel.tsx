@@ -82,27 +82,26 @@ export default function ProjectDetailPanel({
       onKeyDown={handleKeyDown}
     >
       <div className="project-panel__handle" aria-hidden="true" />
+      <header className="project-panel__header">
+        <p className="project-panel__meta">
+          <span className="project-panel__index tabular-nums">{glyph}</span>
+          <span className="tabular-nums">{project.year}</span>
+          <span className="project-panel__category" data-category={project.category}>
+            <span className="category-swatch" aria-hidden="true" />
+            {CATEGORY_LABELS[project.category]}
+          </span>
+        </p>
+        <button
+          type="button"
+          className="project-panel__close"
+          onClick={onClose}
+          aria-label="Close project details"
+        >
+          <X aria-hidden="true" size={16} />
+          Close
+        </button>
+      </header>
       <div className="project-panel__body">
-        <header className="project-panel__header">
-          <p className="project-panel__meta">
-            <span className="project-panel__index tabular-nums">{glyph}</span>
-            <span className="tabular-nums">{project.year}</span>
-            <span className="project-panel__category" data-category={project.category}>
-              <span className="category-swatch" aria-hidden="true" />
-              {CATEGORY_LABELS[project.category]}
-            </span>
-          </p>
-          <button
-            type="button"
-            className="project-panel__close"
-            onClick={onClose}
-            aria-label="Close project details"
-          >
-            <X aria-hidden="true" size={16} />
-            Close
-          </button>
-        </header>
-
         <h2 id="project-panel-title" className="project-panel__title">
           {project.title}
         </h2>
