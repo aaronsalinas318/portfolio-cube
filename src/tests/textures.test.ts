@@ -13,8 +13,10 @@ import {
   atlasCellRect,
   uvForCell,
 } from '@/lib/cube/uv';
+import { CENTER_LOGO_BY_FACE, STICKER_LOGOS } from '@/lib/cube/logos';
 import { planStickerAtlas } from '@/lib/cube/textures';
-import { getProjects, getSlots } from '@/lib/projects';
+import { getProjects, getSlots, type Project } from '@/lib/projects';
+import { buildSlots } from '@/lib/projects/slots';
 import { ACTIVE_THEME } from '@/theme/registry';
 
 const tokens = ACTIVE_THEME.tokens;
@@ -168,14 +170,17 @@ describe('planStickerAtlas', () => {
     }
   });
 
-  it('assigns the four supplied logos only to their configured centre stickers', () => {
+  it('assigns configured center logos only to bound centre stickers', () => {
     const slots = getSlots();
     const plan = planStickerAtlas(slots, tokens);
     const logoCells = plan.cells.filter((cell) => cell.logo !== null);
+    const expectedLogos = slots.flatMap((slot) => {
+      const key = CENTER_LOGO_BY_FACE[slot.face];
+      return slot.project && slot.edgeType === 'center' && key ? [STICKER_LOGOS[key].src] : [];
+    });
 
-    expect(new Set(logoCells.map((cell) => cell.logo))).toEqual(
-      new Set(['/logos/linux.webp', '/logos/nest.webp', '/logos/react.webp', '/logos/rust.webp']),
-    );
+    expect(expectedLogos.length).toBeGreaterThan(0);
+    expect(new Set(logoCells.map((cell) => cell.logo))).toEqual(new Set(expectedLogos));
     expect(logoCells.every((cell) => cell.kind === 'project-center')).toBe(true);
     expect(
       plan.cells
@@ -183,22 +188,35 @@ describe('planStickerAtlas', () => {
         .every((cell) => cell.logo === null),
     ).toBe(true);
 
-    for (const logo of new Set(logoCells.flatMap((cell) => (cell.logo ? [cell.logo] : [])))) {
-      expect(existsSync(resolve(process.cwd(), 'public', logo.replace(/^\//, '')))).toBe(true);
+    for (const logo of Object.values(STICKER_LOGOS)) {
+      expect(existsSync(resolve(process.cwd(), 'public', logo.src.replace(/^\//, '')))).toBe(true);
     }
   });
 
   it('keeps project corners, edges and centres in distinct cell kinds', () => {
-    const slots = getSlots();
+    const makeProject = (slug: string, slot: Project['slot']): Project => ({
+      slug,
+      title: slug,
+      summary: 'Sample project for atlas cell kinds.',
+      description: ['Sample description.'],
+      year: 2026,
+      category: 'web',
+      tech: ['react'],
+      slot,
+    });
+    const slots = buildSlots(
+      [makeProject('corner', 'F00'), makeProject('edge', 'F01'), makeProject('center', 'F11')],
+      tokens,
+    );
     const plan = planStickerAtlas(slots, tokens);
     const projectCells = plan.cells.filter(
       (cell) => cell.kind !== 'reserved' && cell.variant === 'default',
     );
     const filteredProjectCells = plan.cells.filter((cell) => cell.variant === 'filtered');
 
-    expect(projectCells.filter((cell) => cell.kind === 'project-center')).toHaveLength(6);
-    expect(filteredProjectCells.filter((cell) => cell.kind === 'project-center')).toHaveLength(6);
-    expect(projectCells.some((cell) => cell.kind === 'project-edge')).toBe(true);
-    expect(projectCells.some((cell) => cell.kind === 'project-corner')).toBe(true);
+    expect(projectCells.filter((cell) => cell.kind === 'project-center')).toHaveLength(1);
+    expect(projectCells.filter((cell) => cell.kind === 'project-edge')).toHaveLength(1);
+    expect(projectCells.filter((cell) => cell.kind === 'project-corner')).toHaveLength(1);
+    expect(filteredProjectCells.filter((cell) => cell.kind === 'project-center')).toHaveLength(1);
   });
 });

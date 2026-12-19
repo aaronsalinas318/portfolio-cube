@@ -16,7 +16,7 @@ import {
   parseStickerId,
   validateDataset,
 } from '@/lib/projects/slots';
-import { CATEGORY_FACE, CUBE_FACES, PROJECT_CATEGORIES } from '@/lib/projects/types';
+import { CATEGORY_FACE, CUBE_FACES } from '@/lib/projects/types';
 import { STICKER_FACES, type StickerFace } from '@/theme/types';
 import { ACTIVE_THEME } from '@/theme/registry';
 
@@ -218,19 +218,20 @@ describe('dataset validation', () => {
     expect(() => assertValidDataset([broken])).toThrow(/Invalid project dataset/);
   });
 
-  it('provides a valid canonical dataset across the six faces', () => {
+  it('provides the real canonical project dataset', () => {
     const projects = getProjects();
     const slots = getSlots();
-    const boundFaces = new Set(
-      slots.filter((slot) => slot.project !== null).map((slot) => slot.face),
-    );
-    const categories = new Set(projects.map((project) => project.category));
 
-    expect(projects.length).toBeGreaterThanOrEqual(18);
-    expect(projects.length).toBeLessThanOrEqual(24);
+    expect(projects.map((project) => project.slug)).toEqual(['l-efecs-site', 'l-efecs']);
+    expect(projects.map((project) => project.slot)).toEqual(['F11', 'R11']);
+    expect(projects.find((project) => project.slug === 'l-efecs')?.tech).toEqual(['rust', 'linux']);
+    expect(
+      projects.every(
+        (project) =>
+          !project.url?.includes('example.com') && !project.repoUrl?.includes('example.com'),
+      ),
+    ).toBe(true);
     expect(() => assertCanonicalDataset()).not.toThrow();
-    expect(boundFaces).toEqual(new Set(CUBE_FACES));
-    expect(categories).toEqual(new Set(PROJECT_CATEGORIES));
     expect(slots).toHaveLength(54);
     expect(getSlots()).toBe(slots);
     expect(Object.isFrozen(projects)).toBe(true);
@@ -238,7 +239,7 @@ describe('dataset validation', () => {
 
   it('rejects lookup of an unknown slug', () => {
     expect(getProjectBySlug('not-a-real-project')).toBeNull();
-    expect(getProjectBySlug('atlas-engine')?.title).toBe('Atlas Engine');
+    expect(getProjectBySlug('l-efecs')?.title).toBe('L-EFCS');
   });
 });
 
@@ -256,16 +257,14 @@ describe('getAdjacentProjects', () => {
     expect(getAdjacentProjects(last.slug).previous?.slug).toBe(ordered.at(-2)?.slug);
     expect(getAdjacentProjects(last.slug).next?.slug).toBe(first.slug);
 
-    // Reserved slots sit between D11 and F00; adjacency skips them.
-    const slots = getSlots();
-    const d11 = slots.find((slot) => slot.id === 'D11')?.project?.slug;
-    const f00 = slots.find((slot) => slot.id === 'F00')?.project?.slug;
-    const f01 = slots.find((slot) => slot.id === 'F01')?.project?.slug;
-    if (!d11 || !f00 || !f01) {
-      throw new Error('Expected bound slots around F00');
+    // Reserved slots occupy the rest of the cube; adjacency skips them.
+    const site = getProjectBySlug('l-efecs-site');
+    const linuxEditor = getProjectBySlug('l-efecs');
+    if (!site || !linuxEditor) {
+      throw new Error('Expected both canonical projects');
     }
-    expect(getAdjacentProjects(f00).previous?.slug).toBe(d11);
-    expect(getAdjacentProjects(f00).next?.slug).toBe(f01);
+    expect(getAdjacentProjects(linuxEditor.slug).previous?.slug).toBe(site.slug);
+    expect(getAdjacentProjects(site.slug).next?.slug).toBe(linuxEditor.slug);
   });
 
   it('returns empty neighbours for an unknown or missing slug', () => {

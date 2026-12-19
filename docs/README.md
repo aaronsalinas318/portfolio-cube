@@ -45,7 +45,7 @@ This `docs/` folder is the source of truth for the build. The plan is approved, 
 - **Rubik** is self-hosted from `public/fonts/rubik-latin-wght-normal.woff2` with its OFL licence,
   preloaded in `BaseLayout`, declared with `font-display: optional`, and used through the
   `--font-display` / `--font-sans` stacks.
-- Pure logic lives in `src/lib/**`: 22 validated projects and the frozen 54-slot builder, filters,
+- Pure logic lives in `src/lib/**`: the validated project dataset and the frozen 54-slot builder,
   URL state, cube geometry and pointer gesture classifier, sticker atlas planning, WebGL probe and
   reduced-motion helpers, all covered by Vitest.
 - Step 10 (TanStack Query over a static endpoint) remains optional and gated on approval.

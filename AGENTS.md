@@ -170,10 +170,10 @@ Steps 0, 0b, 0c, 1, 2, 3, 4, 5 and 6 complete: Astro + React + TypeScript scaffo
 dependencies, ESLint/Prettier/Vitest, the typed theme system (`src/theme/**`) with the Editorial
 Obsidian & Gold preset, SSR CSS-variable bridge, runtime store/provider, and `global.css` consuming
 CSS variables with no hex literals, the self-hosted Rubik variable font, preload, `@font-face` and
-weight rules, the pure data layer (`src/lib/projects/**`, `src/lib/filters.ts`) with 22 projects, the
-frozen 54-slot builder, validation and filter helpers, the server-rendered accessible shell with
-static filter chips and the grouped project list, and the client-only WebGL island rendering a static
-27-cubie cube with a single 896×1024 sticker atlas (project glyphs in Rubik 600, classic Rubik
+weight rules, the pure data layer (`src/lib/projects/**`, `src/lib/filters.ts`) with the real L-EFCS
+site and L-EFCS projects, the frozen 54-slot builder, validation and filter helpers, the
+server-rendered accessible shell with static filter chips and the grouped project list, and the
+client-only WebGL island rendering a static 27-cubie cube with a single 896×1024 sticker atlas (project glyphs in Rubik 600, classic Rubik
 face colours and contrast-checked inks, blank face-coloured reserved tiles, no gold sticker rings),
 theme lighting, contact shadows, a WebGL
 probe, error boundary and responsive fallbacks. Step 5 adds fine-pointer-only sticker hover with
