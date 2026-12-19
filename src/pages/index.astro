@@ -12,10 +12,10 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
   title="Portfolio Cube"
   description="An interactive portfolio of projects arranged on a 3D Rubik's cube."
 >
-  <div class="shell">
-    <header class="hero">
+  <section class="cube-hero" aria-labelledby="page-title">
+    <header class="hero cube-hero__intro">
       <p class="hero__kicker">Selected work</p>
-      <h1>Portfolio Cube</h1>
+      <h1 id="page-title">Portfolio Cube</h1>
       <p class="hero__lead">
         Projects across web, open source, 3D graphics, tooling, design and experiments. The full
         list is readable, linkable and works without JavaScript.
@@ -25,6 +25,12 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
       </p>
     </header>
 
+    <div id="cube-root" class="cube-root">
+      <CubeSection client:only="react" />
+    </div>
+  </section>
+
+  <div class="shell shell--projects">
     <section id="projects" class="projects" aria-labelledby="projects-heading">
       <div class="section-header">
         <div>
@@ -32,17 +38,6 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
             All projects
           </h2>
           <p class="section-note">Every project, grouped by discipline.</p>
-        </div>
-      </div>
-
-      <div class="cube-view">
-        <p class="cube-view__label">3D view</p>
-        <p class="cube-view__note">
-          An interactive cube is available on larger screens with WebGL. On small screens you can
-          opt in to the 3D view, and the project list below always works on any device.
-        </p>
-        <div id="cube-root" class="cube-root">
-          <CubeSection client:only="react" />
         </div>
       </div>
 
