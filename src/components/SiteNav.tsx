@@ -1,3 +1,4 @@
+import RubikCubeMark from '@/components/RubikCubeMark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -22,9 +23,10 @@ export default function SiteNav({ active }: SiteNavProps) {
       >
         <a
           href="/"
-          className="hidden shrink-0 items-center rounded-sm text-sm font-medium tracking-tight text-foreground sm:inline-flex"
+          className="inline-flex shrink-0 items-center gap-2 rounded-sm text-sm font-medium tracking-tight text-foreground"
         >
-          Aaron Salinas
+          <RubikCubeMark className="size-6" />
+          <span className="hidden sm:inline">Aaron Salinas</span>
         </a>
         <ul
           role="list"
