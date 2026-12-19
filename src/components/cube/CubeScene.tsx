@@ -21,6 +21,7 @@ export interface CubeSceneProps {
   onStickerPointerDown: StickerPointerDown;
   onOrbitStart: () => void;
   onOrbitEnd: () => void;
+  onSceneReady: () => void;
 }
 
 function CubeScene({
@@ -34,6 +35,7 @@ function CubeScene({
   onStickerPointerDown,
   onOrbitStart,
   onOrbitEnd,
+  onSceneReady,
 }: CubeSceneProps) {
   const { theme } = useTheme();
   const { tokens } = theme;
@@ -99,6 +101,7 @@ function CubeScene({
         onHoverStart={onHoverStart}
         onHoverEnd={onHoverEnd}
         onPointerDown={onStickerPointerDown}
+        onReady={onSceneReady}
       />
     </>
   );

@@ -52,7 +52,8 @@ Non-goals for v1 (kept out on purpose, each is an explicitly listed extension):
     │   ├── ProjectTooltip.tsx        # aria-hidden, viewport-clamped hover tooltip
     │   ├── ProjectList.tsx           # the accessible, filterable, server-rendered list
     │   ├── FilterBar.tsx             # category/tech chips, shared by cube & list
-    │   └── CubeFallback.tsx          # WebGL unsupported / loading / error state
+    │   ├── CubeSkeleton.tsx          # isometric cube placeholder while WebGL and atlas load
+    │   └── CubeFallback.tsx          # WebGL unsupported / error state
     ├── lib/
     │   ├── projects/
     │   │   ├── types.ts              # Project, StickerSlot, CubeFace, ...
@@ -201,13 +202,13 @@ pointerup on sticker
 Every viewport mounts the full-screen cube home beneath the shared navbar; `/projects` and `/about`
 are static server-rendered pages:
 
-| Condition                        | Default experience                                                                                                                                  |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 1024px, WebGL OK               | Full-screen cube with a docked 420px detail panel on the right when a sticker is selected.                                                          |
-| < 1024px, WebGL OK               | Full-screen cube with the detail panel as a bottom sheet and body scroll lock.                                                                      |
-| WebGL unavailable / context lost | Inline fallback notice in the cube stage, with a recoverable reload action for a lost context.                                                      |
-| `prefers-reduced-motion`         | Cube renders statically, no intro spin, no idle motion; interactions remain.                                                                        |
-| Slow connection / large screen   | `client:only` avoids server-rendering WebGL; if Lighthouse shows TBT problems, evaluate a lighter placeholder while keeping the island client-only. |
+| Condition                        | Default experience                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1024px, WebGL OK               | Full-screen cube with a docked 420px detail panel on the right when a sticker is selected.                                               |
+| < 1024px, WebGL OK               | Full-screen cube with the detail panel as a bottom sheet and body scroll lock.                                                           |
+| WebGL unavailable / context lost | Inline fallback notice in the cube stage, with a recoverable reload action for a lost context.                                           |
+| `prefers-reduced-motion`         | Cube renders statically, no intro spin, no idle motion; interactions remain.                                                             |
+| Slow connection / large screen   | `client:only` avoids server-rendering WebGL; an SSR isometric cube skeleton covers hydration and stays until the sticker atlas is ready. |
 
 ## 9. Security and robustness
 

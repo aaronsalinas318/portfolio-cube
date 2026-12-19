@@ -31,6 +31,7 @@ import { supportsWebGL } from '@/lib/webgl';
 import { ThemeProvider } from '@/theme';
 
 import CubeFallback from './CubeFallback';
+import CubeSkeleton from './CubeSkeleton';
 import ProjectDetailPanel from './ProjectDetailPanel';
 import ProjectTooltip, { type TooltipAnchor } from './ProjectTooltip';
 import CubeScene from './cube/CubeScene';
@@ -154,6 +155,7 @@ export default function PortfolioCube() {
   const [canvasElement, setCanvasElement] = useState<HTMLCanvasElement | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [sceneKey, setSceneKey] = useState(0);
+  const [sceneReady, setSceneReady] = useState(false);
   const autoRestoreAttemptedRef = useRef(false);
   const autoRestoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(() => readProjectSlug());
@@ -285,9 +287,14 @@ export default function PortfolioCube() {
     setResetSignal((count) => count + 1);
   }, []);
 
+  const handleSceneReady = useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
   const remountScene = useCallback(() => {
     setContextLost(false);
     setCanvasElement(null);
+    setSceneReady(false);
     setSceneKey((key) => key + 1);
   }, []);
 
@@ -506,11 +513,7 @@ export default function PortfolioCube() {
           <CubeFallback />
         ) : (
           <CubeErrorBoundary>
-            <Suspense
-              fallback={
-                <CubeFallback title="Loading 3D view" message="Preparing the interactive cube." />
-              }
-            >
+            <Suspense fallback={<CubeSkeleton />}>
               <div
                 className="cube-stage"
                 ref={stageRef}
@@ -549,10 +552,11 @@ export default function PortfolioCube() {
                       onStickerPointerDown={handleStickerPointerDown}
                       onOrbitStart={handleOrbitStart}
                       onOrbitEnd={handleOrbitEnd}
+                      onSceneReady={handleSceneReady}
                     />
                   </Canvas>
                 </div>
-                {contextLost ? (
+                {!sceneReady ? null : contextLost ? (
                   <div className="cube-notice" role="status">
                     <p className="cube-notice__title">3D view paused</p>
                     <p className="cube-notice__message">
@@ -577,6 +581,7 @@ export default function PortfolioCube() {
                   logo={hoveredLogo}
                 />
               ) : null}
+              {!sceneReady ? <CubeSkeleton overlay /> : null}
             </Suspense>
           </CubeErrorBoundary>
         )}

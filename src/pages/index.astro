@@ -1,5 +1,6 @@
 ---
 import CubeSection from '@/components/CubeSection';
+import CubeSkeleton from '@/components/CubeSkeleton';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
@@ -8,7 +9,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   description="An interactive portfolio of projects arranged on a 3D Rubik's cube."
 >
   <section class="cube-hero" aria-labelledby="page-title">
-    <h1 id="page-title" class="sr-only">Portfolio Cube</h1>
+    <h1 id="page-title" class="sr-only">
+      Portfolio Cube
+    </h1>
+    <div class="cube-hero__skeleton" aria-hidden="true">
+      <CubeSkeleton />
+    </div>
     <div id="cube-root" class="cube-root">
       <CubeSection client:only="react" />
     </div>

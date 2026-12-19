@@ -44,6 +44,7 @@ interface CubieGridProps {
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
   onPointerDown: StickerPointerDown;
+  onReady: () => void;
 }
 
 export default function CubieGrid({
@@ -56,6 +57,7 @@ export default function CubieGrid({
   onHoverStart,
   onHoverEnd,
   onPointerDown,
+  onReady,
 }: CubieGridProps) {
   const gl = useThree((state) => state.gl);
   const anisotropy = Math.min(MAX_ANISOTROPY, Math.max(1, gl.capabilities.getMaxAnisotropy()));
@@ -68,6 +70,7 @@ export default function CubieGrid({
       .then((nextAtlas) => {
         if (!cancelled) {
           setAtlas(nextAtlas);
+          onReady();
         }
       })
       .catch((error: unknown) => {
@@ -78,7 +81,7 @@ export default function CubieGrid({
       cancelled = true;
       disposeCachedStickerAtlas(cacheKey);
     };
-  }, [anisotropy, cacheKey, slots, tokens]);
+  }, [anisotropy, cacheKey, onReady, slots, tokens]);
 
   return (
     <group>
