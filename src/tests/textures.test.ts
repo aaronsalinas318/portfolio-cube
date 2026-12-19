@@ -95,8 +95,9 @@ describe('planStickerAtlas', () => {
     const reservedCellIndices = new Set(
       reservedSlots.map(({ index }) => plan.slotCellIndices[index]),
     );
-    // Reserved slots collapse to one blank face-coloured cell per cube face.
-    expect(reservedCellIndices.size).toBe(6);
+    // Reserved slots collapse to one blank cell per cube face plus one centre
+    // logo cell for each face that carries a face mark (U, F, R and B).
+    expect(reservedCellIndices.size).toBe(10);
 
     const frontReserved = plan.cells.find((cell) => cell.key === 'reserved|F');
     expect(frontReserved).toMatchObject({
@@ -112,12 +113,14 @@ describe('planStickerAtlas', () => {
       if (slot.project) {
         continue;
       }
+      const logoKey = slot.edgeType === 'center' ? CENTER_LOGO_BY_FACE[slot.face] : undefined;
+      const expectedLogo = logoKey ? STICKER_LOGOS[logoKey].src : null;
       const cell = plan.cells[plan.slotCellIndices[index] ?? -1];
       expect(cell).toMatchObject({
         kind: 'reserved',
         variant: 'default',
         glyph: '',
-        logo: null,
+        logo: expectedLogo,
         fill: tokens.stickerPalette[slot.face],
       });
     }
@@ -170,23 +173,32 @@ describe('planStickerAtlas', () => {
     }
   });
 
-  it('assigns configured center logos only to bound centre stickers', () => {
+  it('assigns configured center logos to centre stickers even when unbound', () => {
     const slots = getSlots();
     const plan = planStickerAtlas(slots, tokens);
     const logoCells = plan.cells.filter((cell) => cell.logo !== null);
     const expectedLogos = slots.flatMap((slot) => {
-      const key = CENTER_LOGO_BY_FACE[slot.face];
-      return slot.project && slot.edgeType === 'center' && key ? [STICKER_LOGOS[key].src] : [];
+      const key = slot.edgeType === 'center' ? CENTER_LOGO_BY_FACE[slot.face] : undefined;
+      return key ? [STICKER_LOGOS[key].src] : [];
     });
 
-    expect(expectedLogos.length).toBeGreaterThan(0);
+    expect(new Set(expectedLogos)).toEqual(
+      new Set(Object.values(STICKER_LOGOS).map((logo) => logo.src)),
+    );
     expect(new Set(logoCells.map((cell) => cell.logo))).toEqual(new Set(expectedLogos));
-    expect(logoCells.every((cell) => cell.kind === 'project-center')).toBe(true);
+    expect(logoCells.every((cell) => cell.kind === 'reserved')).toBe(true);
     expect(
-      plan.cells
-        .filter((cell) => cell.kind !== 'project-center')
-        .every((cell) => cell.logo === null),
+      plan.cells.filter((cell) => cell.kind !== 'reserved').every((cell) => cell.logo === null),
     ).toBe(true);
+
+    for (const [index, slot] of slots.entries()) {
+      if (slot.project) {
+        continue;
+      }
+      const key = slot.edgeType === 'center' ? CENTER_LOGO_BY_FACE[slot.face] : undefined;
+      const cell = plan.cells[plan.slotCellIndices[index] ?? -1];
+      expect(cell?.logo).toBe(key ? STICKER_LOGOS[key].src : null);
+    }
 
     for (const logo of Object.values(STICKER_LOGOS)) {
       expect(existsSync(resolve(process.cwd(), 'public', logo.src.replace(/^\//, '')))).toBe(true);

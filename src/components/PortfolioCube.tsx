@@ -452,9 +452,6 @@ export default function PortfolioCube() {
 
       if (target !== null) {
         const slot = slots.find((candidate) => candidate.id === target);
-        if (slot ? getCenterLogoDefinition(slot) !== null : false) {
-          return;
-        }
         if (slot?.project) {
           selectProject(slot.project.slug, trigger);
         }
@@ -499,7 +496,8 @@ export default function PortfolioCube() {
 
   const hoveredSlot =
     hoveredStickerId === null ? null : (slots.find((slot) => slot.id === hoveredStickerId) ?? null);
-  const hoveredLogo = hoveredSlot ? getCenterLogoDefinition(hoveredSlot) : null;
+  const hoveredLogo =
+    hoveredSlot && !hoveredSlot.project ? getCenterLogoDefinition(hoveredSlot) : null;
 
   return (
     <ThemeProvider>

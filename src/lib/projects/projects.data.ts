@@ -23,7 +23,7 @@ export const projects: Project[] = [
       src: '/projects/l-efecs-site.webp',
       alt: 'L-EFCS site hero reading Editor nativo para Linux del pedal M-VAVE MK-300.',
     },
-    slot: 'F11',
+    slot: 'F00',
   },
 
   // R — open source
@@ -44,6 +44,6 @@ export const projects: Project[] = [
       src: '/projects/l-efecs.webp',
       alt: 'L-EFCS interface showing the 11-block effect chain, preset list and amplifier controls.',
     },
-    slot: 'R11',
+    slot: 'R00',
   },
 ];

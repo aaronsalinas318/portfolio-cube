@@ -13,14 +13,14 @@ screens and devices without WebGL.
 
 Source of truth for design and sequencing:
 
-| File                                        | Use it for                                                                                                                 |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `docs/theming-and-design-system.md`         | Typed theme contract, **Editorial Obsidian & Gold** tokens, CSS/3D bridge, contrast rules, Rubik typography and loading |
-| `docs/architecture.md`                      | Folder layout, rendering/island strategy, state ownership, performance and a11y budgets                                    |
-| `docs/design-decisions.md`                  | ADRs: why R3F+drei, why TanStack Query is deferred, why the camera orbits instead of turning layers, why 54 half-open slots |
-| `docs/data-model.md`                        | `Project` / `StickerSlot` types, sticker id scheme, dataset conventions, validation rules                                   |
-| `docs/rubik-interaction.md`                 | Camera constants, pointer pipeline, drag-vs-click thresholds, visual-state table, mobile/keyboard behaviour                 |
-| `docs/implementation-guide.md`              | The atomic step list. **This is the work queue.**                                                                           |
+| File                                | Use it for                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `docs/theming-and-design-system.md` | Typed theme contract, **Editorial Obsidian & Gold** tokens, CSS/3D bridge, contrast rules, Rubik typography and loading     |
+| `docs/architecture.md`              | Folder layout, rendering/island strategy, state ownership, performance and a11y budgets                                     |
+| `docs/design-decisions.md`          | ADRs: why R3F+drei, why TanStack Query is deferred, why the camera orbits instead of turning layers, why 54 half-open slots |
+| `docs/data-model.md`                | `Project` / `StickerSlot` types, sticker id scheme, dataset conventions, validation rules                                   |
+| `docs/rubik-interaction.md`         | Camera constants, pointer pipeline, drag-vs-click thresholds, visual-state table, mobile/keyboard behaviour                 |
+| `docs/implementation-guide.md`      | The atomic step list. **This is the work queue.**                                                                           |
 
 Do not invent an alternative architecture. If a documented decision is wrong, change the document and
 the code in the same commit, and say so in the commit body.
@@ -139,8 +139,10 @@ Step 1), plus the manual verification criteria written for that step.
 - **URL is state:** `?project=<slug>` and `?filter=<kind>:<value>` via `history.replaceState`, with
   `popstate` handling. No router. Invalid project slugs are normalised away, not 404'd.
 - **54 stickers always render.** Unbound slots are "reserved" tiles: they keep their face colour
-  and stay blank so the cube always reads as a real, solved Rubik's cube, never hoverable or clickable. Slot ids are `face + row + col` (`F00`…`L22`), typed as a
-  template literal so typos fail typecheck. Duplicate or invalid slot assignments must fail the build.
+  and stay blank (except the fixed F/U/R/B centre face marks) so the cube always reads as a real,
+  solved Rubik's cube, never hoverable or clickable. Slot ids are `face + row + col` (`F00`…`L22`),
+  typed as a template literal so typos fail typecheck. Duplicate or invalid slot assignments must
+  fail the build.
 - **Visual states** follow `docs/rubik-interaction.md` §5, precedence
   selected > hovered > filtered-out > featured/reserved > default. Per-frame animation values
   (emissive, scale) are lerped in `useFrame`/refs; they must not be React state.
@@ -174,7 +176,8 @@ weight rules, the pure data layer (`src/lib/projects/**`, `src/lib/filters.ts`) 
 site and L-EFCS projects, the frozen 54-slot builder, validation and filter helpers, the
 server-rendered accessible shell with static filter chips and the grouped project list, and the
 client-only WebGL island rendering a static 27-cubie cube with a single 896×1024 sticker atlas (project glyphs in Rubik 600, classic Rubik
-face colours and contrast-checked inks, blank face-coloured reserved tiles, no gold sticker rings),
+face colours and contrast-checked inks, blank face-coloured reserved tiles with F/U/R/B centre face
+marks, no gold sticker rings),
 theme lighting, contact shadows, a WebGL
 probe, error boundary and responsive fallbacks. Step 5 adds fine-pointer-only sticker hover with
 per-frame emissive/scale lerp, pointer cursor management, an aria-hidden viewport-clamped project
@@ -193,8 +196,9 @@ filters normalised), interactive `aria-pressed` chips derived from `deriveTags()
 `aria-live="polite"` count, client-side filtering of the server-rendered list independently of WebGL,
 grey filtered atlas variants and low-emissive non-interactive stickers with guarded taps, selected
 projects surviving mismatched filters with a panel "Clear filter" hint, and sticky horizontally
-scrollable mobile chip rows; face centre stickers on F/U/R/B display the Magick-converted React,
-Linux, Rust and Nest logos from `public/logos/*.webp`, falling back to the project glyph when needed.
+scrollable mobile chip rows; face centre stickers on F/U/R/B always display the Magick-converted
+React, Linux, Rust and Nest logos from `public/logos/*.webp`, even when reserved, falling back to
+the project glyph or blank face when needed.
 Step 9 completes the functional scope: below 768 px the cube is list-first behind a "View as 3D
 cube" opt-in with a "Back to list" control that unmounts the canvas and restores focus, the island
 uses an SSR-safe `useReducedMotion` hook and instant state changes under reduced motion, WebGL

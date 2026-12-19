@@ -65,7 +65,7 @@ export default function ProjectTooltip({ slot, anchorRef, logo = null }: Project
     return (
       <div className="project-tooltip" ref={tooltipRef} aria-hidden="true">
         <p className="project-tooltip__meta">
-          <span>Filter</span>
+          <span>Face mark</span>
         </p>
         <p className="project-tooltip__title">{logo.label}</p>
         <p className="project-tooltip__summary">{logo.description}</p>

@@ -223,7 +223,7 @@ describe('dataset validation', () => {
     const slots = getSlots();
 
     expect(projects.map((project) => project.slug)).toEqual(['l-efecs-site', 'l-efecs']);
-    expect(projects.map((project) => project.slot)).toEqual(['F11', 'R11']);
+    expect(projects.map((project) => project.slot)).toEqual(['F00', 'R00']);
     expect(projects.find((project) => project.slug === 'l-efecs')?.tech).toEqual(['rust', 'linux']);
     expect(
       projects.every(

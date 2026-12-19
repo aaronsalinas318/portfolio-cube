@@ -182,7 +182,7 @@ function drawStickerCell(
   ctx.fillStyle = cell.fill;
   ctx.fill();
 
-  if (cell.kind === 'reserved') {
+  if (cell.kind === 'reserved' && !cell.logo) {
     // Reserved stickers stay face-coloured so the cube always reads as a
     // solved Rubik's cube; the blank face is the only reserved cue.
     ctx.restore();
@@ -205,7 +205,7 @@ function drawStickerCell(
 
   if (cell.logo && logoImage) {
     drawCenterLogo(ctx, cell, tokens, logoImage, x, y, size);
-  } else {
+  } else if (cell.kind !== 'reserved') {
     if (cell.variant === 'filtered') {
       ctx.globalAlpha = 0.55;
     }
@@ -231,9 +231,12 @@ export function planStickerAtlas(
   const filteredSlotCellIndices: Array<number | null> = [];
 
   const cellIndexFor = (slot: StickerSlot, variant: StickerCellVariant): number => {
+    const logo = getCenterLogoForSlot(slot);
     const baseKey =
       slot.project === null
-        ? `reserved|${slot.face}`
+        ? logo
+          ? `reserved|${slot.face}|logo`
+          : `reserved|${slot.face}`
         : `${slot.project.category}|${slot.glyph}|${slot.edgeType}`;
     const key = variant === 'filtered' ? `${baseKey}|filtered` : baseKey;
     const existing = cellByKey.get(key);
@@ -258,7 +261,7 @@ export function planStickerAtlas(
       fill: faceFill,
       ink: faceInk,
       glyph: slot.glyph,
-      logo: slot.project ? getCenterLogoForSlot(slot) : null,
+      logo,
     });
     cellByKey.set(key, cellIndex);
     return cellIndex;

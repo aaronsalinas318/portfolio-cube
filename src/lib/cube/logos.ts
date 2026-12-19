@@ -10,31 +10,32 @@ export const STICKER_LOGOS = {
   react: {
     src: '/logos/react.webp',
     label: 'React',
-    description: 'React projects across the cube.',
+    description: 'React mark on the front face centre sticker.',
   },
   nest: {
     src: '/logos/nest.webp',
     label: 'Nest',
-    description: 'Node.js projects across the cube.',
+    description: 'Nest mark on the back face centre sticker.',
   },
   linux: {
     src: '/logos/linux.webp',
     label: 'Linux',
-    description: 'Tooling projects across the cube.',
+    description: 'Linux mark on the top face centre sticker.',
   },
   rust: {
     src: '/logos/rust.webp',
     label: 'Rust',
-    description: 'Rust projects across the cube.',
+    description: 'Rust mark on the right face centre sticker.',
   },
 } as const satisfies Record<string, StickerLogoDefinition>;
 
 export type StickerLogoKey = keyof typeof STICKER_LOGOS;
 
 /**
- * Face-level mark shown on that face's centre sticker. The four supplied logos
- * cover the three default-camera faces (F, U, R) plus the back face (B); the
- * design and 3D faces keep their numbered project glyphs.
+ * Face-level mark shown on that face's centre sticker regardless of whether a
+ * project is bound there. The four supplied logos cover the three
+ * default-camera faces (F, U, R) plus the back face (B); the design and 3D
+ * faces keep their numbered project glyphs.
  */
 export const CENTER_LOGO_BY_FACE: Partial<Record<CubeFace, StickerLogoKey>> = {
   U: 'linux',
@@ -44,7 +45,7 @@ export const CENTER_LOGO_BY_FACE: Partial<Record<CubeFace, StickerLogoKey>> = {
 };
 
 export function getCenterLogoDefinition(slot: StickerSlot): StickerLogoDefinition | null {
-  if (!slot.project || slot.edgeType !== 'center') {
+  if (slot.edgeType !== 'center') {
     return null;
   }
 

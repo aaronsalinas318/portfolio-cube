@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import { CUBIE_RADIUS, CUBIE_SIZE, stickerTransform } from '@/lib/cube/geometry';
-import { getCenterLogoDefinition } from '@/lib/cube/logos';
 import {
   disposeCachedStickerAtlas,
   getCachedStickerAtlas,
@@ -104,8 +103,6 @@ export default function CubieGrid({
               return null;
             }
 
-            const logo = getCenterLogoDefinition(slot);
-
             return (
               <Sticker
                 key={slot.id}
@@ -117,7 +114,7 @@ export default function CubieGrid({
                 tokens={tokens}
                 finePointer={finePointer}
                 reducedMotion={reducedMotion}
-                selected={logo === null && slot.id === selectedStickerId}
+                selected={slot.id === selectedStickerId}
                 onHoverStart={onHoverStart}
                 onHoverEnd={onHoverEnd}
                 onPointerDown={onPointerDown}
