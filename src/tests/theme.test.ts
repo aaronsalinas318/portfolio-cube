@@ -69,7 +69,7 @@ const activeTheme = ACTIVE_THEME;
 
 describe('theme registry', () => {
   it('uses the documented active theme', () => {
-    expect(DEFAULT_THEME_ID).toBe('editorialObsidianGold');
+    expect(DEFAULT_THEME_ID).toBe('scandinavian');
     expect(ACTIVE_THEME).toBe(getTheme(DEFAULT_THEME_ID));
   });
 
@@ -109,10 +109,7 @@ describe.each(themeEntries)('theme %s', (_id, theme: Theme) => {
     expect(Object.keys(theme.tokens.stickerInk).sort()).toEqual(expectedFaces);
 
     for (const face of STICKER_FACES) {
-      const ratio = contrastRatio(
-        theme.tokens.stickerInk[face],
-        theme.tokens.stickerPalette[face],
-      );
+      const ratio = contrastRatio(theme.tokens.stickerInk[face], theme.tokens.stickerPalette[face]);
       expect(ratio, `ink contrast for face ${face}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -180,13 +177,13 @@ describe('CSS bridge', () => {
   it('emits the seven semantic roles and all six face variables', () => {
     const variables = themeToCssVariables(activeTheme);
     expect(variables).toMatchObject({
-      '--color-bg-primary': '#0B0C0E',
-      '--color-bg-surface': '#14161A',
-      '--color-border-subtle': '#252932',
-      '--color-text-primary': '#FBF3DA',
-      '--color-text-secondary': '#A3A8B4',
-      '--color-accent-primary': '#D7B25E',
-      '--color-accent-secondary': '#A83241',
+      '--color-bg-primary': '#F7F7F7',
+      '--color-bg-surface': '#FCFCFC',
+      '--color-border-subtle': '#E2E2E2',
+      '--color-text-primary': '#141414',
+      '--color-text-secondary': '#595959',
+      '--color-accent-primary': '#2F5D66',
+      '--color-accent-secondary': '#D8A48F',
       '--cat-web': '#00C853',
       '--cat-open-source': '#FF1744',
       '--cat-three-d': '#FF7A00',
