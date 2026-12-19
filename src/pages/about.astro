@@ -1,0 +1,62 @@
+---
+import { Button } from '@/components/ui/button';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="About me — Aaron Salinas"
+  description="About Aaron Salinas, a software engineer building web interfaces, developer tooling and 3D experiments."
+>
+  <article class="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16 lg:py-24">
+    <header class="max-w-2xl">
+      <h1 class="m-0 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        About me
+      </h1>
+      <p class="mt-4 text-lg leading-relaxed text-muted-foreground">
+        I'm Aaron Salinas, a software engineer building web interfaces, developer tooling and 3D
+        experiments for the browser.
+      </p>
+    </header>
+
+    <div class="mt-12 space-y-10">
+      <section class="grid gap-2 sm:grid-cols-[11rem_1fr] sm:gap-8">
+        <h2 class="m-0 text-sm font-medium text-muted-foreground">What I build</h2>
+        <div class="max-w-[60ch] space-y-3 leading-relaxed text-foreground">
+          <p class="m-0">
+            My work spans offline-first web applications, accessible component libraries, WebGL
+            renderers, small compilers and interface experiments. This portfolio gathers that range
+            on a single interactive cube, with the same projects available as a plain list.
+          </p>
+        </div>
+      </section>
+
+      <section class="grid gap-2 sm:grid-cols-[11rem_1fr] sm:gap-8">
+        <h2 class="m-0 text-sm font-medium text-muted-foreground">How I work</h2>
+        <div class="max-w-[60ch] space-y-3 leading-relaxed text-foreground">
+          <p class="m-0">
+            I care about clear hierarchy, accessible defaults and interfaces that stay calm under
+            real content. I prefer typed code, small pure modules and tests around the logic that is
+            easy to get wrong.
+          </p>
+        </div>
+      </section>
+
+      <section class="grid gap-2 sm:grid-cols-[11rem_1fr] sm:gap-8">
+        <h2 class="m-0 text-sm font-medium text-muted-foreground">Elsewhere</h2>
+        <div class="flex flex-wrap gap-3">
+          <Button asChild size="lg" className="h-10 px-4 text-sm">
+            <a href="/projects">View projects</a>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="h-10 px-4 text-sm">
+            <a href="https://github.com/aaronsalinas318" target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="h-10 px-4 text-sm">
+            <a href="mailto:aaron.salinas318@gmail.com">Email</a>
+          </Button>
+        </div>
+      </section>
+    </div>
+  </article>
+</BaseLayout>

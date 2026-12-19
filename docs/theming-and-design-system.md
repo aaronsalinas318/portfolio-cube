@@ -1,16 +1,20 @@
-# Theming and Design System — Editorial Obsidian & Gold
+# Theming and Design System — Scandinavian Calm
 
-The portfolio is a dark, editorial surface: obsidian backgrounds, warm cream type and restrained gold
-for interaction. Colour does two jobs at once: it makes the 54-sticker cube readable, and it keeps the
-page quiet enough for project copy to lead.
+The shipped default is **Scandinavian Calm**: a light, neutral Nordic surface with near-black ink,
+restrained hairlines and a single muted teal accent. The original **Editorial Obsidian & Gold** dark
+preset remains registered and is used below as the reference example for the contract. Colour does
+two jobs at once: it makes the 54-sticker cube readable, and it keeps the surrounding interface quiet
+enough for project content to lead.
 
 This document is the **single source of truth for colour and typography**. Every visible colour in the
 app, in the DOM and in the Three.js scene, is resolved from one typed theme object; every piece of text
 uses the Rubik family (§9). There are no colour literals in components, CSS rules or mesh props. A
 palette swap is a data change, not a refactor.
 
-The default theme is **`editorialObsidianGold`**. The product ships dark-only in v1, but the theme
-contract supports any palette (including a light one) without touching rendering code.
+The default theme is **`scandinavian`** (`src/theme/themes/scandinavian.ts`); the theme contract
+supports any palette, light or dark, without touching rendering code. shadcn/ui semantic tokens in
+`global.css` are mapped onto the active theme variables, so Tailwind utilities and components follow
+the same palette.
 
 ---
 
@@ -160,10 +164,11 @@ the two unions agree. The declaration order in `STICKER_FACES` is for readabilit
 // src/theme/registry.ts
 export const themes = {
   editorialObsidianGold,
+  scandinavian,
 } as const satisfies Record<string, Theme>;
 
 export type ThemeId = keyof typeof themes;
-export const DEFAULT_THEME_ID = 'editorialObsidianGold' satisfies ThemeId;
+export const DEFAULT_THEME_ID = 'scandinavian' satisfies ThemeId;
 export const ACTIVE_THEME = themes[DEFAULT_THEME_ID];
 export function getTheme(id: ThemeId): Theme;
 ```
@@ -453,7 +458,7 @@ State precedence: **selected > hovered > filtered out > featured/reserved > defa
 | Selected                   | Gold left rule + `aria-current="true"`, gold focus ring, panel border `--color-border-strong` | `stickerSelectedRim` at full opacity, emissive `0.26`, `+0.03` push-out               |
 | Filtered out               | 45% opacity + `--color-border-subtle` only; chip stays readable                               | Face fill desaturated, `stickerFilteredAccent` outline, emissive `0`, not interactive |
 | Active filter chip         | Crimson fill `--color-accent-secondary` + cream text, `aria-pressed="true"`                   | Matching stickers keep full fill; others filtered out                                 |
-| Reserved                   | Muted-dot list placeholder, no link                                                           | Face fill, blank (no glyph or dot), emissive `0`, never interactive                  |
+| Reserved                   | Muted-dot list placeholder, no link                                                           | Face fill, blank (no glyph or dot), emissive `0`, never interactive                   |
 | Error (WebGL/context lost) | `--color-bg-surface` panel, crimson 2 px left border, cream text                              | Canvas replaced by fallback copy                                                      |
 
 - Gold means **“this is the thing”**: focus, hover, selection.

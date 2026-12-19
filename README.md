@@ -1,9 +1,11 @@
 # Portfolio Cube
 
 An interactive portfolio for the browser: a 3D Rubik's cube whose 54 stickers double as
-portfolio project tiles. Hovering, filtering and selecting a sticker surfaces the project it
-represents; the cube can be orbited with a pointer without accidentally opening a project. The
-same content is always available as a server-rendered, accessible and indexable project list.
+portfolio project tiles. The cube is the home page; hovering and selecting a sticker surfaces the
+project it represents, and the cube can be orbited with a pointer without accidentally opening a
+project. A shared navbar links to the cube home, a projects index rendered as cards, and an about
+page. The same project content is always available as a server-rendered, accessible and indexable
+index at `/projects`.
 
 ## Setup
 
@@ -18,15 +20,15 @@ The dev server runs at `http://localhost:4321`.
 
 ## Scripts
 
-| Command           | What it does                                       |
-| ----------------- | -------------------------------------------------- |
-| `npm run dev`     | Astro dev server at `http://localhost:4321`        |
-| `npm run check`   | Astro + TypeScript diagnostics                     |
-| `npm run lint`    | ESLint with zero warnings allowed                  |
-| `npm run test`    | Vitest unit tests for pure logic                   |
-| `npm run build`   | Static production build into `dist/`               |
-| `npm run preview` | Serve the built `dist/` locally                    |
-| `npm run format`  | Prettier write                                     |
+| Command           | What it does                                |
+| ----------------- | ------------------------------------------- |
+| `npm run dev`     | Astro dev server at `http://localhost:4321` |
+| `npm run check`   | Astro + TypeScript diagnostics              |
+| `npm run lint`    | ESLint with zero warnings allowed           |
+| `npm run test`    | Vitest unit tests for pure logic            |
+| `npm run build`   | Static production build into `dist/`        |
+| `npm run preview` | Serve the built `dist/` locally             |
+| `npm run format`  | Prettier write                              |
 
 A step is not complete until `check`, `lint`, `test` and `build` all pass.
 
@@ -37,18 +39,21 @@ A step is not complete until `check`, `lint`, `test` and `build` all pass.
   Invalid or duplicate slots fail the build.
 - **Categories and slots:** `src/lib/projects/types.ts` defines categories and the face each
   category maps to; `src/lib/projects/slots.ts` validates the dataset and builds the 54 slots.
-- **Theme and cube colours:** `src/theme/themes/editorial-obsidian-gold.ts` is the only file that
-  owns hex colour values. Faces use the classic Rubik scheme in the committed palette, and every
-  component or 3D material reads tokens from there.
-- **Copy and layout:** `src/pages/index.astro` holds the page shell; components live in
-  `src/components/`; design and interaction contracts live in `docs/`.
+- **Theme and cube colours:** theme files in `src/theme/themes/` are the only files that own hex
+  colour values. `scandinavian.ts` is the active default and `editorial-obsidian-gold.ts` remains
+  registered as an alternate. Faces use the classic Rubik scheme in the committed palette, and
+  every component or 3D material reads tokens from there.
+- **Copy and layout:** `src/pages/index.astro` is the cube home, `src/pages/projects.astro` is the
+  card index and `src/pages/about.astro` is the about page. The shared navbar lives in
+  `src/components/SiteNav.tsx` and is rendered by `src/layouts/BaseLayout.astro`; components live
+  in `src/components/`; design and interaction contracts live in `docs/`.
 
 ## Stack
 
 `astro` and `@astrojs/react`, `react` and `react-dom` (pinned `19.3.1`), `three`,
-`@react-three/fiber`, `@react-three/drei`, and `@tanstack/react-query` (installed but unused until
-the optional Step 10). TypeScript, ESLint (flat config), Prettier and Vitest are configured in the
-repo.
+`@react-three/fiber`, `@react-three/drei`, Tailwind CSS v4 with `shadcn/ui` components (Radix),
+and `@tanstack/react-query` (installed but unused until the optional Step 10). TypeScript, ESLint
+(flat config), Prettier and Vitest are configured in the repo.
 
 ## Documentation
 

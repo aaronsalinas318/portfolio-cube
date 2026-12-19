@@ -137,14 +137,14 @@ Rules and edge cases:
 
 State precedence for a sticker: **selected > hovered > filtered-out > featured/reserved > default.**
 
-| State                  | Emissive (tint from `stickerEmissive`/rim tokens)                | Other                                                                           |
-| ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Default (bound)        | `0.05`                                                           | face fill from the atlas, rounded corners                                       |
-| Featured (corner/edge) | `0.09`                                                           | face fill with no ring or notch                                                 |
-| Hovered                | `0.18`, lerp over 120 ms                                         | scale `1.035`, cursor `pointer`, tooltip with title + index                     |
-| Selected               | `0.26`, lerp over 160 ms, slight `+0.03` push-out along normal   | gold ring at full opacity; list row `aria-current="true"`                       |
-| Filtered out           | `0.0`, face fill desaturated (atlas variant)                     | non-interactive (no hover, no click), pointer cursor stays `grabbing`/`default` |
-| Reserved               | `0.0`                                                            | face fill, blank, never interactive                                             |
+| State                  | Emissive (tint from `stickerEmissive`/rim tokens)              | Other                                                                           |
+| ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Default (bound)        | `0.05`                                                         | face fill from the atlas, rounded corners                                       |
+| Featured (corner/edge) | `0.09`                                                         | face fill with no ring or notch                                                 |
+| Hovered                | `0.18`, lerp over 120 ms                                       | scale `1.035`, cursor `pointer`, tooltip with title + index                     |
+| Selected               | `0.26`, lerp over 160 ms, slight `+0.03` push-out along normal | gold ring at full opacity; list row `aria-current="true"`                       |
+| Filtered out           | `0.0`, face fill desaturated (atlas variant)                   | non-interactive (no hover, no click), pointer cursor stays `grabbing`/`default` |
+| Reserved               | `0.0`                                                          | face fill, blank, never interactive                                             |
 
 Emissive stays at or below `0.3`: above that, ACES tone mapping pushes gold toward white and the
 dark glyph ink loses contrast. Full state colours and DOM counterparts live in
@@ -196,9 +196,9 @@ dark glyph ink loses contrast. Full state colours and DOM counterparts live in
 
 ## 8. Mobile, keyboard, fallback
 
-- **< 768 px:** list-first. A button "View as 3D cube" mounts the island (lazy import) inside a
-  fixed-height 60dvh viewport. One-finger drag orbits, tap selects; the detail panel is the bottom
-  sheet. Filters are sticky above the list. A "Back to list" button restores list focus.
+- **< 1024 px:** the cube fills the viewport beneath the shared navbar. One-finger drag orbits, tap
+  selects, and the detail panel opens as a bottom sheet with internal scrolling and body scroll lock.
+  Selection, close and focus restoration match the desktop panel.
 - **No hover-capable pointer:** hover states are disabled; selected state and tap feedback carry the
   interaction.
 - **Keyboard:** stickers are intentionally not 54 tab stops (ADR/architecture §7). The list is the

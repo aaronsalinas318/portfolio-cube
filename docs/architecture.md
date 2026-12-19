@@ -119,16 +119,16 @@ GET /  ──►  Astro (static build)
 
 Deliberately one small store, not a state library.
 
-| State               | Owner                               | Shape                                                   | Notes                                                                          |
-| ------------------- | ----------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Dataset             | Build time                          | `Project[]` imported from `projects.data.ts`            | Read-only, typed, no fetching in v1.                                           |
-| Slot mapping        | Build time                          | `StickerSlot[]` (54 entries, `projectId \| null`)       | Derived + validated once; memoised.                                            |
-| Active theme        | `src/theme/store.ts` + SSR constant | `ThemeId` (default `editorialObsidianGold`)             | Drives CSS variables and 3D materials/lights; no per-component colour state.    |
-| `hoveredStickerId`  | `PortfolioCube` (React state)       | `string \| null`                                        | Drives emissive highlight + cursor + tooltip. Never persisted.                 |
-| `selectedProjectId` | `PortfolioCube` + URL `?project=`   | `string \| null`                                        | Source of truth after mount is the URL, read on mount. Opens the detail panel. |
-| `activeFilter`      | URL `?filter=`                      | `{ kind: "tech" \| "category", value: string } \| null` | Shareable/deep-linkable. Drives sticker dimming and list filtering.            |
-| Drag gesture        | `useRef` inside the pointer handler | `{x, y, t, pointerId} \| null`                          | Never React state — mutating it must not re-render the scene.                  |
-| Camera orbit        | drei `OrbitControls` / R3F state    | —                                                       | Not lifted into React state; read only when animating to a face.               |
+| State               | Owner                                    | Shape                                             | Notes                                                                          |
+| ------------------- | ---------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Dataset             | Build time                               | `Project[]` imported from `projects.data.ts`      | Read-only, typed, no fetching in v1.                                           |
+| Slot mapping        | Build time                               | `StickerSlot[]` (54 entries, `projectId \| null`) | Derived + validated once; memoised.                                            |
+| Active theme        | `src/theme/store.ts` + SSR constant      | `ThemeId` (default `scandinavian`)                | Drives CSS variables and 3D materials/lights; no per-component colour state.   |
+| `hoveredStickerId`  | `PortfolioCube` (React state)            | `string \| null`                                  | Drives emissive highlight + cursor + tooltip. Never persisted.                 |
+| `selectedProjectId` | `PortfolioCube` + URL `?project=`        | `string \| null`                                  | Source of truth after mount is the URL, read on mount. Opens the detail panel. |
+| Route               | Astro pages (`/`, `/projects`, `/about`) | Static paths                                      | Shared navbar active state is derived from `Astro.url.pathname`.               |
+| Drag gesture        | `useRef` inside the pointer handler      | `{x, y, t, pointerId} \| null`                    | Never React state — mutating it must not re-render the scene.                  |
+| Camera orbit        | drei `OrbitControls` / R3F state         | —                                                 | Not lifted into React state; read only when animating to a face.               |
 
 URL state is written with `history.replaceState` (no scroll jump, no router). `popstate` is handled so
 back/forward restore selection and filtering. Astro reads the URL only **after hydration**, so the
@@ -198,15 +198,16 @@ pointerup on sticker
 
 ## 8. Mobile and no-WebGL strategy
 
-Breakpoint `768px` and pointer capability decide the default mode:
+Every viewport mounts the full-screen cube home beneath the shared navbar; `/projects` and `/about`
+are static server-rendered pages:
 
-| Condition                        | Default experience                                                                                                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ≥ 768px, fine pointer, WebGL OK  | Cube first, list below ("All projects").                                                                                                                                 |
-| < 768px (any pointer)            | **List first**; cube is behind an explicit "View as 3D cube" button (user opt-in, larger tap targets, orbit disabled in favour of one-finger rotate with tap-to-select). |
-| WebGL unavailable / context lost | List only, plus an inline notice explaining why.                                                                                                                         |
-| `prefers-reduced-motion`         | Cube renders statically, no intro spin, no idle motion; interactions remain.                                                                                             |
-| Slow connection / large screen   | `client:idle` is not used for the hero; if Lighthouse shows TBT problems, downgrade to `client:visible` with a lightweight static cube illustration as the placeholder.  |
+| Condition                        | Default experience                                                                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1024px, WebGL OK               | Full-screen cube with a docked 420px detail panel on the right when a sticker is selected.                                                          |
+| < 1024px, WebGL OK               | Full-screen cube with the detail panel as a bottom sheet and body scroll lock.                                                                      |
+| WebGL unavailable / context lost | Inline fallback notice in the cube stage, with a recoverable reload action for a lost context.                                                      |
+| `prefers-reduced-motion`         | Cube renders statically, no intro spin, no idle motion; interactions remain.                                                                        |
+| Slow connection / large screen   | `client:only` avoids server-rendering WebGL; if Lighthouse shows TBT problems, evaluate a lighter placeholder while keeping the island client-only. |
 
 ## 9. Security and robustness
 

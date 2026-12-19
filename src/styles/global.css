@@ -18,6 +18,8 @@
 }
 
 :root {
+  --nav-height: 3.5rem;
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -39,18 +41,18 @@
   --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
   --step-2: clamp(1.5rem, 1.3rem + 1vw, 2.25rem);
   --step-3: clamp(2rem, 1.6rem + 2vw, 3.5rem);
-  /* shadcn semantic tokens mapped to the editorial theme bridge. */
+  /* shadcn semantic tokens mapped to the active theme bridge. */
   --background: var(--color-bg-primary);
   --foreground: var(--color-text-primary);
   --card: var(--color-bg-surface);
   --card-foreground: var(--color-text-primary);
   --popover: var(--color-bg-surface-raised);
   --popover-foreground: var(--color-text-primary);
-  --primary: var(--color-accent-primary);
-  --primary-foreground: var(--color-on-accent);
-  --secondary: var(--color-bg-surface-raised);
+  --primary: var(--color-text-primary);
+  --primary-foreground: var(--color-bg-primary);
+  --secondary: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-primary));
   --secondary-foreground: var(--color-text-primary);
-  --muted: var(--color-bg-surface);
+  --muted: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-bg-primary));
   --muted-foreground: var(--color-text-secondary);
   --accent: var(--color-accent-soft);
   --accent-foreground: var(--color-text-primary);
@@ -94,12 +96,6 @@ body {
   min-height: 100dvh;
   overflow-x: hidden;
   background-color: var(--color-bg-primary);
-  background-image: radial-gradient(
-    ellipse at 50% 0%,
-    var(--color-bg-surface) 0%,
-    var(--color-bg-primary) 70%
-  );
-  background-repeat: no-repeat;
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   font-size: var(--step-0);
@@ -183,7 +179,7 @@ a {
 }
 
 #main {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--nav-height));
 }
 
 [data-category='web'] {
@@ -212,7 +208,7 @@ a {
 
 .cube-hero {
   position: relative;
-  height: 100dvh;
+  height: calc(100dvh - var(--nav-height));
   min-height: 32rem;
   overflow: hidden;
 }
@@ -282,12 +278,6 @@ a {
   height: 100%;
   overflow: hidden;
   background-color: var(--color-canvas-clear);
-  background-image: radial-gradient(
-    ellipse at 50% 42%,
-    var(--color-bg-surface) 0%,
-    var(--color-canvas-clear) 72%
-  );
-  background-repeat: no-repeat;
   touch-action: none;
 }
 
@@ -665,11 +655,9 @@ a {
 
 .project-panel__nav-label {
   color: var(--color-text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .project-panel__nav-title {
@@ -705,7 +693,7 @@ a {
 
 @media (min-width: 1024px) {
   .project-panel {
-    top: 0;
+    top: var(--nav-height);
     bottom: 0;
     left: auto;
     width: min(420px, 100vw);
