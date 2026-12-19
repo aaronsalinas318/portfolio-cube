@@ -1,11 +1,6 @@
 ---
 import CubeSection from '@/components/CubeSection';
-import ProjectList from '@/components/ProjectList';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { getProjects } from '@/lib/projects';
-
-const projects = getProjects();
-const categoryCount = new Set(projects.map((project) => project.category)).size;
 ---
 
 <BaseLayout
@@ -13,39 +8,9 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
   description="An interactive portfolio of projects arranged on a 3D Rubik's cube."
 >
   <section class="cube-hero" aria-labelledby="page-title">
-    <header class="hero cube-hero__intro">
-      <p class="hero__kicker">Selected work</p>
-      <h1 id="page-title">Portfolio Cube</h1>
-      <p class="hero__lead">
-        Projects across web, open source, 3D graphics, tooling, design and experiments. The full
-        list is readable, linkable and works without JavaScript.
-      </p>
-      <p class="hero__meta tabular-nums">
-        {projects.length} projects · {categoryCount} categories
-      </p>
-    </header>
-
+    <h1 id="page-title" class="sr-only">Portfolio Cube</h1>
     <div id="cube-root" class="cube-root">
       <CubeSection client:only="react" />
     </div>
   </section>
-
-  <div class="shell shell--projects">
-    <section id="projects" class="projects" aria-labelledby="projects-heading">
-      <div class="section-header">
-        <div>
-          <h2 id="projects-heading" tabindex="-1">
-            All projects
-          </h2>
-          <p class="section-note">Every project, grouped by discipline.</p>
-        </div>
-      </div>
-
-      <ProjectList />
-    </section>
-  </div>
 </BaseLayout>
-
-<script>
-  import '@/scripts/project-list';
-</script>

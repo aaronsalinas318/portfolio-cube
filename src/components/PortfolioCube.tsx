@@ -14,7 +14,6 @@ import {
 } from 'react';
 import { ACESFilmicToneMapping, getConsoleFunction, setConsoleFunction } from 'three';
 
-import { PROJECT_SELECT_EVENT } from '@/lib/events';
 import { createGestureTracker, type PointerSample } from '@/lib/cube/pointer';
 import { getCenterLogoDefinition } from '@/lib/cube/logos';
 import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
@@ -36,7 +35,6 @@ import ProjectTooltip, { type TooltipAnchor } from './ProjectTooltip';
 import CubeScene from './cube/CubeScene';
 import type { StickerHoverStart, StickerPointerDown } from './cube/Sticker';
 
-const DESKTOP_QUERY = '(min-width: 768px)';
 const DOCKED_PANEL_QUERY = '(min-width: 1024px)';
 
 /**
@@ -68,24 +66,12 @@ function subscribeToMediaQuery(query: string, onStoreChange: () => void): () => 
   return () => mediaQuery.removeEventListener('change', onStoreChange);
 }
 
-function subscribeToDesktopChange(onStoreChange: () => void): () => void {
-  return subscribeToMediaQuery(DESKTOP_QUERY, onStoreChange);
-}
-
 function subscribeToDockedPanelChange(onStoreChange: () => void): () => void {
   return subscribeToMediaQuery(DOCKED_PANEL_QUERY, onStoreChange);
 }
 
 function subscribeToFinePointerChange(onStoreChange: () => void): () => void {
   return subscribeToMediaQuery(FINE_POINTER_QUERY, onStoreChange);
-}
-
-function getIsDesktop(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia(DESKTOP_QUERY).matches
-  );
 }
 
 function getIsDockedPanel(): boolean {
@@ -118,10 +104,6 @@ function toPointerSample(event: PointerEventLike): PointerSample {
   };
 }
 
-function useIsDesktop(): boolean {
-  return useSyncExternalStore(subscribeToDesktopChange, getIsDesktop, getFalseOnServer);
-}
-
 function useIsDockedPanel(): boolean {
   return useSyncExternalStore(subscribeToDockedPanelChange, getIsDockedPanel, getFalseOnServer);
 }
@@ -151,29 +133,20 @@ class CubeErrorBoundary extends Component<CubeErrorBoundaryProps, CubeErrorBound
 
   render(): ReactNode {
     if (this.state.hasError) {
-      return (
-        <CubeFallback message="The 3D view could not be started. The project list below has every project, and all links still work." />
-      );
+      return <CubeFallback message="The 3D view could not be started." />;
     }
 
     return this.props.children;
   }
 }
 
-interface PortfolioCubeProps {
-  /** Small screens mount the island only after explicit opt-in. */
-  force3D?: boolean;
-}
-
-export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
+export default function PortfolioCube() {
   installThreeClockWarningFilter();
-  const isDesktop = useIsDesktop();
   const isDockedPanel = useIsDockedPanel();
   const finePointer = useFinePointer();
   const reducedMotion = useReducedMotion();
-  const canMountCanvas = isDesktop || force3D;
-  const webglAvailable = canMountCanvas && supportsWebGL();
-  const showCanvas = canMountCanvas && webglAvailable;
+  const webglAvailable = supportsWebGL();
+  const showCanvas = webglAvailable;
 
   const slots = getSlots();
   const [hoveredStickerId, setHoveredStickerId] = useState<StickerId | null>(null);
@@ -340,31 +313,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
   }, [applyUrlState]);
 
   useEffect(() => {
-    const handleSelectProject = (event: Event): void => {
-      if (!(event instanceof CustomEvent)) {
-        return;
-      }
-
-      const detail = event.detail as { slug?: unknown; trigger?: unknown } | null;
-      if (!detail || typeof detail.slug !== 'string') {
-        return;
-      }
-
-      const project = getProjectBySlug(detail.slug);
-      if (!project) {
-        return;
-      }
-
-      event.preventDefault();
-      const trigger = detail.trigger instanceof HTMLElement ? detail.trigger : null;
-      selectProject(project.slug, trigger);
-    };
-
-    window.addEventListener(PROJECT_SELECT_EVENT, handleSelectProject);
-    return () => window.removeEventListener(PROJECT_SELECT_EVENT, handleSelectProject);
-  }, [selectProject]);
-
-  useEffect(() => {
     if (selectedSlug === null) {
       return;
     }
@@ -394,10 +342,10 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
   }, [isDockedPanel, selectedProject]);
 
   useEffect(() => {
-    const previous = previousSelectedSlugRef.current;
+    const hadSelection = previousSelectedSlugRef.current !== null;
     previousSelectedSlugRef.current = selectedSlug;
 
-    if (previous === null || selectedSlug !== null) {
+    if (!hadSelection || selectedSlug !== null) {
       return;
     }
 
@@ -405,17 +353,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
     triggerRef.current = null;
     if (trigger?.isConnected && !trigger.closest('[hidden]')) {
       trigger.focus({ preventScroll: true });
-      return;
-    }
-
-    const cards = Array.from(
-      document.querySelectorAll<HTMLAnchorElement>('a.project-card[data-project-slug]'),
-    );
-    const fallback = cards.find(
-      (card) => card.dataset.projectSlug === previous && !card.closest('[hidden]'),
-    );
-    if (fallback) {
-      fallback.focus({ preventScroll: true });
       return;
     }
 
@@ -566,12 +503,7 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
   return (
     <ThemeProvider>
       <div className="portfolio-cube">
-        {!canMountCanvas ? (
-          <CubeFallback
-            title="3D view available on larger screens"
-            message="Open this page on a wider screen with WebGL to explore the cube. The project list below has every project."
-          />
-        ) : !webglAvailable ? (
+        {!webglAvailable ? (
           <CubeFallback />
         ) : (
           <CubeErrorBoundary>
@@ -625,7 +557,7 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
                   <div className="cube-notice" role="status">
                     <p className="cube-notice__title">3D view paused</p>
                     <p className="cube-notice__message">
-                      The browser released the WebGL context. Your project list below still works.
+                      The browser released the WebGL context. Reload the cube to keep exploring.
                     </p>
                     <button type="button" className="cube-notice__retry" onClick={remountScene}>
                       Reload 3D view

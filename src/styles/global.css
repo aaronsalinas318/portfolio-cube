@@ -147,18 +147,6 @@ a {
   min-height: 100dvh;
 }
 
-.shell {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-12) var(--space-4) var(--space-16);
-}
-
-@media (min-width: 640px) {
-  .shell {
-    padding: var(--space-16) var(--space-6);
-  }
-}
-
 [data-category='web'] {
   --category-color: var(--cat-web);
 }
@@ -190,78 +178,6 @@ a {
   overflow: hidden;
 }
 
-.hero {
-  max-width: 56rem;
-  margin-bottom: var(--space-12);
-}
-
-.hero__kicker {
-  margin: 0 0 var(--space-3);
-  color: var(--color-accent-primary);
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.hero__lead {
-  max-width: 58ch;
-  margin: 0 0 var(--space-4);
-  color: var(--color-text-primary);
-  font-size: var(--step-1);
-  line-height: 1.5;
-}
-
-.hero__meta {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.cube-hero .cube-hero__intro {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  max-width: min(34rem, calc(100% - var(--space-8)));
-  margin: 0;
-  padding: var(--space-8) var(--space-6);
-  pointer-events: none;
-}
-
-.cube-hero .cube-hero__intro h1 {
-  margin-bottom: var(--space-2);
-  font-size: var(--step-2);
-}
-
-.cube-hero .cube-hero__intro .hero__lead {
-  margin-bottom: var(--space-3);
-  color: var(--color-text-secondary);
-  font-size: var(--step-0);
-}
-
-@media (max-width: 639px) {
-  .cube-hero .cube-hero__intro {
-    max-width: 100%;
-    padding: var(--space-4);
-  }
-}
-
-.section-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.section-header h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--step-2);
-}
-
-.section-note {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
 .cube-root {
   display: flex;
   flex-direction: column;
@@ -272,10 +188,6 @@ a {
 .cube-root > .cube-section {
   flex: 1;
   min-height: 0;
-}
-
-.cube-root > .cube-opt-in {
-  margin: auto;
 }
 
 .portfolio-cube {
@@ -294,60 +206,6 @@ a {
   flex-direction: column;
   gap: var(--space-3);
   height: 100%;
-}
-
-.cube-opt-in {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding: var(--space-4);
-  border: 1px dashed var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-primary);
-}
-
-.cube-opt-in__message {
-  max-width: 46ch;
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-
-.cube-opt-in__button,
-.cube-back-to-list {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--color-accent-primary);
-  border-radius: var(--radius-sm);
-  background: var(--color-accent-primary);
-  color: var(--color-on-accent);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.cube-opt-in__button:hover,
-.cube-back-to-list:hover {
-  border-color: var(--color-text-primary);
-}
-
-.cube-mobile-bar {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.cube-back-to-list {
-  border-color: var(--color-border-subtle);
-  background: var(--color-bg-surface-raised);
-  color: var(--color-text-primary);
-}
-
-.cube-back-to-list:hover {
-  border-color: var(--color-accent-primary);
-  color: var(--color-accent-primary);
 }
 
 .cube-stage {
@@ -521,36 +379,6 @@ a {
   color: var(--color-text-secondary);
 }
 
-.cube-fallback__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--color-accent-primary);
-  font-weight: 500;
-  text-underline-offset: 0.2em;
-}
-
-.project-groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-
-.project-group__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.project-group__header h3 {
-  margin: 0;
-  font-size: var(--step-1);
-}
-
 .category-swatch {
   flex: none;
   width: 0.75rem;
@@ -558,91 +386,6 @@ a {
   border: 1px solid var(--color-border-strong);
   border-radius: 2px;
   background: var(--category-color);
-}
-
-.project-group__count {
-  margin-left: auto;
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.project-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.project-grid > li {
-  display: flex;
-  min-width: 0;
-}
-
-@media (min-width: 640px) {
-  .project-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .project-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.project-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  padding: var(--space-6);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  text-decoration: none;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease;
-}
-
-.project-card:hover {
-  border-color: var(--color-accent-primary);
-  background: var(--color-bg-surface-raised);
-}
-
-.project-card:focus-visible {
-  border-color: var(--color-accent-primary);
-}
-
-.project-card[aria-current='true'] {
-  border-color: var(--color-border-strong);
-  background: var(--color-accent-soft);
-  box-shadow: inset 3px 0 0 var(--color-accent-primary);
-}
-
-.project-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.project-card__title {
-  margin: 0 0 var(--space-2);
-  overflow-wrap: break-word;
-  font-size: var(--step-1);
-}
-
-.project-card__summary {
-  margin: 0 0 var(--space-4);
-  color: var(--color-text-primary);
-  overflow-wrap: break-word;
 }
 
 .tag-list {
@@ -959,18 +702,11 @@ a {
   }
 }
 
-@media (max-width: 767px) {
-  #projects-heading {
-    scroll-margin-top: 6rem;
-  }
-}
-
 @media (forced-colors: active) {
   :focus-visible {
     outline-color: Highlight;
   }
 
-  .project-card[aria-current='true'],
   .cube-notice,
   .project-panel {
     border-color: Highlight;
