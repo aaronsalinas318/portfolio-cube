@@ -2,7 +2,6 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-import { isFilteredOut, isSameFilter, type ProjectFilter } from '@/lib/filters';
 import { CUBIE_RADIUS, CUBIE_SIZE, stickerTransform } from '@/lib/cube/geometry';
 import { getCenterLogoDefinition } from '@/lib/cube/logos';
 import {
@@ -42,7 +41,6 @@ interface CubieGridProps {
   themeId: string;
   finePointer: boolean;
   reducedMotion: boolean;
-  filter: ProjectFilter | null;
   selectedStickerId: StickerId | null;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
@@ -55,7 +53,6 @@ export default function CubieGrid({
   themeId,
   finePointer,
   reducedMotion,
-  filter,
   selectedStickerId,
   onHoverStart,
   onHoverEnd,
@@ -108,7 +105,6 @@ export default function CubieGrid({
             }
 
             const logo = getCenterLogoDefinition(slot);
-            const logoActive = logo !== null && isSameFilter(filter, logo.filter);
 
             return (
               <Sticker
@@ -121,10 +117,7 @@ export default function CubieGrid({
                 tokens={tokens}
                 finePointer={finePointer}
                 reducedMotion={reducedMotion}
-                selected={logo ? logoActive : slot.id === selectedStickerId}
-                filtered={
-                  logo === null && slot.project !== null && isFilteredOut(slot.project, filter)
-                }
+                selected={logo === null && slot.id === selectedStickerId}
                 onHoverStart={onHoverStart}
                 onHoverEnd={onHoverEnd}
                 onPointerDown={onPointerDown}

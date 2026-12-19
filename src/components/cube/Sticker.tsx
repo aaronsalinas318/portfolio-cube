@@ -42,7 +42,6 @@ interface StickerProps {
   finePointer: boolean;
   reducedMotion: boolean;
   selected: boolean;
-  filtered: boolean;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
   onPointerDown: StickerPointerDown;
@@ -58,7 +57,6 @@ function StickerMesh({
   finePointer,
   reducedMotion,
   selected,
-  filtered,
   onHoverStart,
   onHoverEnd,
   onPointerDown,
@@ -68,9 +66,8 @@ function StickerMesh({
   const hoverFactorRef = useRef(0);
   const selectedFactorRef = useRef(selected ? 1 : 0);
   const lastReducedMotionRef = useRef<boolean | null>(null);
-  const filteredVisual = filtered && !selected;
   const [atlasTransform] = useState(() => {
-    const uv = atlas.uvFor(stickerIndex, filteredVisual);
+    const uv = atlas.uvFor(stickerIndex, false);
     return new Vector4(uv.offset[0], uv.offset[1], uv.repeat[0], uv.repeat[1]);
   });
 
@@ -88,15 +85,13 @@ function StickerMesh({
   );
 
   const baseEmissiveIntensity = useMemo(() => {
-    const intensity = filteredVisual
-      ? tokens.stickerEmissive.filtered
-      : slot.project
-        ? slot.edgeType === 'center'
-          ? tokens.stickerEmissive.default
-          : tokens.stickerEmissive.featured
-        : tokens.stickerEmissive.reserved;
+    const intensity = slot.project
+      ? slot.edgeType === 'center'
+        ? tokens.stickerEmissive.default
+        : tokens.stickerEmissive.featured
+      : tokens.stickerEmissive.reserved;
     return Math.min(MAX_EMISSIVE_INTENSITY, intensity);
-  }, [filteredVisual, slot.edgeType, slot.project, tokens.stickerEmissive]);
+  }, [slot.edgeType, slot.project, tokens.stickerEmissive]);
 
   const hoveredEmissiveIntensity = Math.min(MAX_EMISSIVE_INTENSITY, tokens.stickerEmissive.hovered);
   const selectedEmissiveIntensity = Math.min(
@@ -141,15 +136,9 @@ function StickerMesh({
   );
 
   useLayoutEffect(() => {
-    const uv = atlas.uvFor(stickerIndex, filteredVisual);
+    const uv = atlas.uvFor(stickerIndex, false);
     atlasTransform.set(uv.offset[0], uv.offset[1], uv.repeat[0], uv.repeat[1]);
-  }, [atlas, atlasTransform, filteredVisual, stickerIndex]);
-
-  useEffect(() => {
-    if (filteredVisual) {
-      hoveredRef.current = false;
-    }
-  }, [filteredVisual]);
+  }, [atlas, atlasTransform, stickerIndex]);
 
   useEffect(() => {
     material.emissive.set(selected ? tokens.stickerSelectedRim : tokens.stickerHoverRim);
@@ -162,7 +151,7 @@ function StickerMesh({
     }
 
     const selectedTarget = selected ? 1 : 0;
-    const hoverTarget = hoveredRef.current && !selected && !filteredVisual ? 1 : 0;
+    const hoverTarget = hoveredRef.current && !selected ? 1 : 0;
 
     let nextSelected = selectedFactorRef.current;
     let nextHover = hoverFactorRef.current;
@@ -222,14 +211,14 @@ function StickerMesh({
 
   const handlePointerOver = useCallback(
     (event: ThreeEvent<PointerEvent>) => {
-      if (!slot.project || filtered || hoveredRef.current) {
+      if (!slot.project || hoveredRef.current) {
         return;
       }
       event.stopPropagation();
       hoveredRef.current = true;
       onHoverStart(slot, event.nativeEvent.clientX, event.nativeEvent.clientY, resetHover);
     },
-    [filtered, onHoverStart, resetHover, slot],
+    [onHoverStart, resetHover, slot],
   );
 
   const handlePointerOut = useCallback(
@@ -264,7 +253,7 @@ function StickerMesh({
     [onPointerDown, slot.id, slot.project],
   );
 
-  const interactive = finePointer && slot.project !== null && !filtered;
+  const interactive = finePointer && slot.project !== null;
   const selectable = slot.project !== null;
 
   return (

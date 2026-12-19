@@ -2,7 +2,6 @@ import { ContactShadows } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { memo, useEffect } from 'react';
 
-import type { ProjectFilter } from '@/lib/filters';
 import { getSlots } from '@/lib/projects';
 import type { StickerId } from '@/lib/projects/types';
 import { useTheme } from '@/theme';
@@ -16,7 +15,6 @@ export interface CubeSceneProps {
   reducedMotion: boolean;
   resetSignal: number;
   panelNudge: boolean;
-  filter: ProjectFilter | null;
   selectedStickerId: StickerId | null;
   onHoverStart: StickerHoverStart;
   onHoverEnd: (stickerId: StickerId) => void;
@@ -30,7 +28,6 @@ function CubeScene({
   reducedMotion,
   resetSignal,
   panelNudge,
-  filter,
   selectedStickerId,
   onHoverStart,
   onHoverEnd,
@@ -98,7 +95,6 @@ function CubeScene({
         themeId={theme.id}
         finePointer={finePointer}
         reducedMotion={reducedMotion}
-        filter={filter}
         selectedStickerId={selectedStickerId}
         onHoverStart={onHoverStart}
         onHoverEnd={onHoverEnd}

@@ -16,7 +16,6 @@ import { ACESFilmicToneMapping, getConsoleFunction, setConsoleFunction } from 't
 
 import { PROJECT_SELECT_EVENT } from '@/lib/events';
 import { createGestureTracker, type PointerSample } from '@/lib/cube/pointer';
-import { isFilteredOut, isSameFilter, type ProjectFilter } from '@/lib/filters';
 import { getCenterLogoDefinition } from '@/lib/cube/logos';
 import { FINE_POINTER_QUERY, isFinePointer } from '@/lib/pointer';
 import { getProjectBySlug, getSlots } from '@/lib/projects';
@@ -24,10 +23,8 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import type { StickerId } from '@/lib/projects/types';
 import {
   onUrlChange,
-  readFilter,
   readPortfolioUrlState,
   readProjectSlug,
-  writeFilter,
   writeProjectSlug,
 } from '@/lib/url-state';
 import { supportsWebGL } from '@/lib/webgl';
@@ -186,7 +183,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
   const autoRestoreAttemptedRef = useRef(false);
   const autoRestoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(() => readProjectSlug());
-  const [filter, setFilter] = useState<ProjectFilter | null>(() => readFilter());
   const [orbiting, setOrbiting] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [tracker] = useState(() => createGestureTracker());
@@ -234,12 +230,8 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
     if (state.invalidProject) {
       writeProjectSlug(null);
     }
-    if (state.invalidFilter) {
-      writeFilter(null);
-    }
 
     const nextSlug = state.invalidProject ? null : state.slug;
-    const nextFilter = state.invalidFilter ? null : state.filter;
 
     clearHover();
     pendingStickerRef.current = null;
@@ -250,7 +242,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
       selectedSlugRef.current = nextSlug;
       setSelectedSlug(nextSlug);
     }
-    setFilter((current) => (isSameFilter(current, nextFilter) ? current : nextFilter));
   }, [clearHover, tracker]);
 
   const selectProject = useCallback((slug: string | null, trigger?: HTMLElement | null) => {
@@ -274,10 +265,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
     [selectProject],
   );
 
-  const handleClearFilter = useCallback(() => {
-    writeFilter(null);
-  }, []);
-
   const handleStickerPointerDown = useCallback<StickerPointerDown>(
     (stickerId, sample) => {
       tracker.down(sample);
@@ -293,19 +280,10 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
       const sample = toPointerSample(event);
       const target = pendingStickerRef.current;
       pendingStickerRef.current = null;
-      const targetSlot = target === null ? null : slots.find((slot) => slot.id === target);
-      const targetIsLogo = targetSlot ? getCenterLogoDefinition(targetSlot) !== null : false;
-      const targetIsFiltered =
-        !targetIsLogo && targetSlot?.project != null && isFilteredOut(targetSlot.project, filter);
-
-      // A tap or drag that starts on a filtered sticker is still handled for
-      // gesture tracking, but must not move focus away from an open panel.
-      if (!targetIsFiltered) {
-        pointerDownTriggerRef.current =
-          document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        clearHover();
-        stageRef.current?.focus({ preventScroll: true });
-      }
+      pointerDownTriggerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      clearHover();
+      stageRef.current?.focus({ preventScroll: true });
 
       tracker.down(sample);
 
@@ -318,7 +296,7 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
         gestureTargetRef.current = target;
       }
     },
-    [clearHover, filter, slots, tracker],
+    [clearHover, tracker],
   );
 
   const handleOrbitStart = useCallback(() => {
@@ -357,9 +335,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
     const initialState = readPortfolioUrlState();
     if (initialState.invalidProject) {
       writeProjectSlug(null);
-    }
-    if (initialState.invalidFilter) {
-      writeFilter(null);
     }
     return onUrlChange(applyUrlState);
   }, [applyUrlState]);
@@ -444,11 +419,7 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
       return;
     }
 
-    // The trigger can be hidden by the active filter; fall back to the filter
-    // controls so focus never drops to the document body.
-    document
-      .querySelector<HTMLButtonElement>('[data-filter-bar] button[aria-pressed="true"]')
-      ?.focus({ preventScroll: true });
+    stageRef.current?.focus({ preventScroll: true });
   }, [selectedSlug]);
 
   useEffect(() => {
@@ -543,12 +514,10 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
 
       if (target !== null) {
         const slot = slots.find((candidate) => candidate.id === target);
-        const logo = slot ? getCenterLogoDefinition(slot) : null;
-        if (logo) {
-          writeFilter(isSameFilter(filter, logo.filter) ? null : logo.filter);
+        if (slot ? getCenterLogoDefinition(slot) !== null : false) {
           return;
         }
-        if (slot?.project && !isFilteredOut(slot.project, filter)) {
+        if (slot?.project) {
           selectProject(slot.project.slug, trigger);
         }
         return;
@@ -588,7 +557,7 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
       pointerDownTriggerRef.current = null;
       clearHover();
     };
-  }, [clearHover, filter, selectProject, showCanvas, slots, tracker]);
+  }, [clearHover, selectProject, showCanvas, slots, tracker]);
 
   const hoveredSlot =
     hoveredStickerId === null ? null : (slots.find((slot) => slot.id === hoveredStickerId) ?? null);
@@ -643,7 +612,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
                       reducedMotion={reducedMotion}
                       resetSignal={resetSignal}
                       panelNudge={panelNudge}
-                      filter={filter}
                       selectedStickerId={selectedStickerId}
                       onHoverStart={handleHoverStart}
                       onHoverEnd={handleHoverEnd}
@@ -682,8 +650,6 @@ export default function PortfolioCube({ force3D = false }: PortfolioCubeProps) {
         {selectedProject ? (
           <ProjectDetailPanel
             project={selectedProject}
-            activeFilter={filter}
-            onClearFilter={handleClearFilter}
             onClose={handleClosePanel}
             onNavigate={handlePanelNavigate}
           />

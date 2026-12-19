@@ -1,6 +1,5 @@
 ---
 import CubeSection from '@/components/CubeSection';
-import FilterBar from '@/components/FilterBar';
 import ProjectList from '@/components/ProjectList';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getProjects } from '@/lib/projects';
@@ -32,11 +31,9 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
           <h2 id="projects-heading" tabindex="-1">
             All projects
           </h2>
-          <p class="section-note">Browse by discipline or technology.</p>
+          <p class="section-note">Every project, grouped by discipline.</p>
         </div>
       </div>
-
-      <FilterBar />
 
       <div class="cube-view">
         <p class="cube-view__label">3D view</p>
@@ -55,6 +52,5 @@ const categoryCount = new Set(projects.map((project) => project.category)).size;
 </BaseLayout>
 
 <script>
-  import '@/scripts/filter-ui';
   import '@/scripts/project-list';
 </script>
